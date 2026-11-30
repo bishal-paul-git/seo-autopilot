@@ -3,6 +3,9 @@
 Goal: show over 2 to 4 weeks that the advice is good and the portal works for real clients before adding self-serve
 billing. Website changes stay off. Decision D67.
 
+## D69 addendum (approved 30 Nov 2026; docs only, trial ends 7 Dec 2026)
+First exception to "Website changes stay off", for Manchester + Birmingham only. Titles + descriptions only, content files only, at `prepare` level (PR-held, a person merges). Two gates: (1) the portal approves the exact work order; (2) a person merges the PR in the site repo. Hosted PRs never auto-merge (D55). Budget: $0.50/day/site, $5 trial total separate from D68's cap, daily check-in, hard stop at $4.25 spent. Pace: max 1 PR/day/site, max 3 pages/site. First pages come from the autopilot's own proposal queue, money pages first. If Birmingham's install is not ready, start Manchester only and keep Birmingham paused. Out of scope: pricing, claim/contact forms, phone numbers, Turnstile, Zapier→HubSpot webhooks, robots/sitemap/headers, redirects, deletions, new pages, templates, workflows, config, outreach, sensitive/legal topics. Stop rules (any one stops it): site paused, `SEO_GOD_PAUSED`, `SEO_AUTOPILOT_PAUSED=true`, or the Vault token removed. Rollback is a GitHub revert by a person; verification is baseline vs post-merge scan + per-change scorecard (D58). Prerequisites before any live change: merge PR #91 (D68) first; Birmingham needs `seo-implement.yml` + `seo-check.yml` + `seo-review.yml` installed; Manchester's implementer needs the D55 `seo-hosted` label copy; the per-site `allow_site_changes` flag is follow-up code work; resolve the Manchester GA4 mismatch before publishing GA4 numbers from a D69 change.
+
 ## 0. Before the first client (owner)
 1. **Email**
    - In Supabase, open Authentication → SMTP and set up your mail server. Invites are sent through it.
