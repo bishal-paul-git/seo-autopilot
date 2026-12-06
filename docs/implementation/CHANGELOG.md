@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-06 (D68 trial ended; configuration and documentation only)
+- **Spend (production `jobs.cost_usd`, jobs created after 2026-11-25 22:00 UTC):** $2.35 for 7 specialist runs on Excel Error Finder (indexing monitor 0.23, competitor analyst 0.27, internal linker 0.38, reporter 0.32, researcher 0.31, snippet optimizer 0.47, strategist 0.37), plus $0.35 for the technical-fixer job queued 2026-11-25 and approved by the owner 2026-11-27. Total $2.70, under the $5 cap. AudioScriptor: $0, no runs.
+- **Reliability:** 261 hourly engine runs, 0 errors. 2 of 8 runs escalated (25%).
+- **Configuration:** 2026-11-26 budgets raised from $0.50 to $0.80 a day (one checked run is planned at about $0.75). 2026-11-27, on the owner's request: 7 stale escalated Excel Error Finder reports dismissed (audit_log `job.dismiss`); the duplicate technical-fixer request rejected and the newer one approved (approvals recorded under the owner's account with a note). 2026-12-06: daily budgets for Excel Error Finder and AudioScriptor set to $0; daily spend check-in disabled. It last fired 2026-11-27 and was not re-armed after a session restart, so the trial ran to 2026-12-05 without a check.
+- **Findings:** most reports start "No data": live search results, keyword volumes, current page titles, sitemap and link graph are missing from the agents' input. AudioScriptor did nothing because its queue (5 escalated, 3 awaiting approval) was not cleared. The Excel Error Finder title test was never published (push blocked), so it has no result.
+
 ## 2026-11-25 (D68 trial started; configuration and documentation only)
 - **Deployment action:** production `sites.daily_budget_usd` set: Excel Error Finder 0.50, AudioScriptor 0.50, Erudience 0, Manchester 0 (Birmingham paused, unchanged). Daily spend check-in scheduled.
 - **Checks:** god_runs hourly 14:00 to 21:00 UTC on 2026-11-25, 0 errors. seo-autopilot Actions: ci, god-health, deploy-seo-god green. excel-error-finder Actions: seo-daily green; Daily Content Publish failed 2026-11-25 18:18 in 4 s, log not available (earlier runs green).
