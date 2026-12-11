@@ -2,6 +2,20 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-11 (D69 master plan; documentation only)
+- **Docs:** `docs/product/MASTER-PLAN.md` (new): current state checked against production (5 sites, 4 live at $0 AI budget; 120 hourly runs in 5 days; jobs 559 completed, 17 escalated, 10 awaiting approval; $22.24 lifetime production AI), the goal, the target structure (Cloudflare-first, no GitHub for running, hybrid AI), phases A-G with gates, cost estimates, owner decisions and the status of older plans. DECISIONS D69. No code, configuration or production change.
+
+## 2026-12-06 (D68 trial ended; configuration and documentation only)
+- **Spend (production `jobs.cost_usd`, jobs created after 2026-11-25 22:00 UTC):** $2.35 for 7 specialist runs on Excel Error Finder (indexing monitor 0.23, competitor analyst 0.27, internal linker 0.38, reporter 0.32, researcher 0.31, snippet optimizer 0.47, strategist 0.37), plus $0.35 for the technical-fixer job queued 2026-11-25 and approved by the owner 2026-11-27. Total $2.70, under the $5 cap. AudioScriptor: $0, no runs.
+- **Reliability:** 261 hourly engine runs, 0 errors. 2 of 8 runs escalated (25%).
+- **Configuration:** 2026-11-26 budgets raised from $0.50 to $0.80 a day (one checked run is planned at about $0.75). 2026-11-27, on the owner's request: 7 stale escalated Excel Error Finder reports dismissed (audit_log `job.dismiss`); the duplicate technical-fixer request rejected and the newer one approved (approvals recorded under the owner's account with a note). 2026-12-06: daily budgets for Excel Error Finder and AudioScriptor set to $0; daily spend check-in disabled. It last fired 2026-11-27 and was not re-armed after a session restart, so the trial ran to 2026-12-05 without a check.
+- **Findings:** most reports start "No data": live search results, keyword volumes, current page titles, sitemap and link graph are missing from the agents' input. AudioScriptor did nothing because its queue (5 escalated, 3 awaiting approval) was not cleared. The Excel Error Finder title test was never published (push blocked), so it has no result.
+
+## 2026-11-25 (D68 trial started; configuration and documentation only)
+- **Deployment action:** production `sites.daily_budget_usd` set: Excel Error Finder 0.50, AudioScriptor 0.50, Erudience 0, Manchester 0 (Birmingham paused, unchanged). Daily spend check-in scheduled.
+- **Checks:** god_runs hourly 14:00 to 21:00 UTC on 2026-11-25, 0 errors. seo-autopilot Actions: ci, god-health, deploy-seo-god green. excel-error-finder Actions: seo-daily green; Daily Content Publish failed 2026-11-25 18:18 in 4 s, log not available (earlier runs green).
+- **Site repo:** title tests on three Excel Error Finder pages prepared on branch `seo/snippets-2026-11-25`; push not done (blocked by this session's permission check).
+
 ## 2026-11-24 (D66 deployed; D67 pilot reports; code change)
 - **Deployment:** #89 (D66) squash-merged as 739f7c3; migration `20261126000000_job_guards.sql` applied to production (both triggers present); Worker deployed by deploy-seo-god run 24 (success, 19:49 UTC). Run at 20:00 UTC: no errors; no job refused by the new guard; no direct inserts recorded.
 - **Code (D67):** migration `cloud/portal/supabase/migrations/20261127000000_pilot_reports.sql` (`site_work_report` gains `search`; `agency_usage`; `agency_quality`; `private.history_sum`); portal `cloud/portal/app/index.html` (search results in the monthly report, AI report quality card and usage CSV on Operations).
