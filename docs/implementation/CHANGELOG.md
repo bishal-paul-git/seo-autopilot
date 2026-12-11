@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-11 (D69 master plan; documentation only)
+- **Docs:** `docs/product/MASTER-PLAN.md` (new): current state checked against production (5 sites, 4 live at $0 AI budget; 120 hourly runs in 5 days; jobs 559 completed, 17 escalated, 10 awaiting approval; $22.24 lifetime production AI), the goal, the target structure (Cloudflare-first, no GitHub for running, hybrid AI), phases A-G with gates, cost estimates, owner decisions and the status of older plans. DECISIONS D69. No code, configuration or production change.
+
 ## 2026-12-06 (D68 trial ended; configuration and documentation only)
 - **Spend (production `jobs.cost_usd`, jobs created after 2026-11-25 22:00 UTC):** $2.35 for 7 specialist runs on Excel Error Finder (indexing monitor 0.23, competitor analyst 0.27, internal linker 0.38, reporter 0.32, researcher 0.31, snippet optimizer 0.47, strategist 0.37), plus $0.35 for the technical-fixer job queued 2026-11-25 and approved by the owner 2026-11-27. Total $2.70, under the $5 cap. AudioScriptor: $0, no runs.
 - **Reliability:** 261 hourly engine runs, 0 errors. 2 of 8 runs escalated (25%).

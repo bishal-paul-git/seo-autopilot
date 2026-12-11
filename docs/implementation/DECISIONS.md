@@ -1117,3 +1117,11 @@ Tradeoff: $0.50 a day allows about one specialist run a day per site, so the tri
 than results; click-rate effects need 28 days, so the real read is 2026-12-23. Rejected: running all four sites
 (would exceed $5 in 3 days).
 
+## D69 (2026-12-11): one plan of record; managed AI SEO team for agencies; Cloudflare-first
+Context: the owner asked for a full review and one structured plan: a managed AI SEO service for agencies under its own brand, a marketing site with images and video, all tools connected, everything running on Cloudflare with no GitHub, fewer agent runs.
+Findings: the engine runs (hourly, no errors in the D68 trial), but there are six overlapping plans; agents lack data; advice is never applied; there is no brand, billing or marketing site; and GitHub Actions still runs SEO on two site repositories.
+Decision: `docs/product/MASTER-PLAN.md` becomes the plan of record (phases A-G). Older plans become reference. Proposed target structure:
+- Cloudflare Worker + Queues/Workflows + Pages + R2; Supabase stays.
+- Changes are applied through a Cloudflare edge SEO layer and CMS connectors, with GitHub optional.
+- Hybrid AI: Messages API with prompt caching and the Batch API for routine work, Haiku for reviews, Managed Agents only for long multi-step jobs.
+Tradeoffs: keeping Supabase avoids a rewrite with no customer benefit. Edge SEO only works for sites on Cloudflare. Managed Agents is beta and bills runtime, so it is not used for short jobs. Decisions in §7 of the plan are the owner's.
