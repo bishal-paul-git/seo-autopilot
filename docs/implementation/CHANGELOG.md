@@ -3,6 +3,7 @@
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
 ## 2026-12-12 (D70 plan rewrite; documentation only)
+- D71 amendment: removed Google OAuth and DataForSEO from the plan; added a plug-in slot for later tools; clarified the Worker stays on.
 - Documentation only: rewrote `docs/product/MASTER-PLAN.md` (D70): one product for owner, users and agencies; eight modules; autonomy levels; write routes; run policy and cost targets; phases 0-6 with gates; owner-only actions; end-to-end acceptance checks. Added D70 to DECISIONS and updated the STATUS snapshot line.
 - No code, configuration, database or deployment changes. No tests run (no code changed).
 

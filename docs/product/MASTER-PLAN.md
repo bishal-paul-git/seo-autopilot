@@ -1,6 +1,6 @@
 # SEO Autopilot by Erudience: the plan
 
-Status: plan of record from 2026-12-12 (D70). It replaces the D69 version of this file. Every other plan in the repository is now reference only (list in section 12).
+Status: plan of record from 2026-12-12 (D70, amended by D71: no new Google app, no paid data tools until the system is built). It replaces the D69 version of this file. Every other plan in the repository is now reference only (list in section 12).
 Nothing in this file is built until its phase says so. "Built", "tested" and "live" are tracked in `docs/implementation/STATUS.md`, not here. Costs and times marked "estimate" are calculations, not measurements.
 
 ---
@@ -38,10 +38,10 @@ These are made, so building can start. You can overturn any of them; each would 
 | 2 | Open source | The engine code stays MIT in this repository and is reused. No separate open-source launch work. | One product to finish, not two. |
 | 3 | GitHub | Not needed to run anything. It is one optional way to make changes on code-built sites, through a GitHub App opening pull requests. Never through GitHub Actions or issues. | Customers shouldn't need developer tools. Your sites are code sites, so it stays useful for page content. |
 | 4 | Where it runs | Cloudflare runs the engine, the app and the marketing site. Supabase stays as the database and sign-in. | Already working; moving the database is a rewrite with no visible gain. |
-| 5 | Google | "Sign in with Google" becomes the main way to connect Search Console, GA4 and Business Profile. "Add our email" stays as a fallback. This reverses D56. | Users and agencies won't add an email to every property by hand. It needs Google's app verification, which takes a few weeks, so it starts in phase 0. |
+| 5 | Google | Keep today's connection: the owner adds our email to Search Console and GA4. It already works. "Sign in with Google" is a later add-on, only if customers ask (D71). | Structure first; no new accounts or approvals needed to build. |
 | 6 | Autonomy | Each site has an autonomy level, set by its owner (section 7). New sites start at "Approve each change". | You get full autopilot where you trust it, and a safe start everywhere else. |
 | 7 | AI | Claude API from the engine. A small model does checking and reviews, a mid model does most specialist work, the top model does strategy only. Prompt caching and overnight batch runs are used throughout. Managed Agents is not used yet. | Cheapest reliable setup. Managed Agents is beta and bills runtime on top of tokens. |
-| 8 | Paid data | DataForSEO, pay per use, with a monthly cap per site, for live Google results, keyword volumes, competitors and backlinks. | Without it, agents guess. It's the main reason reports say "No data" today. |
+| 8 | Paid data | None now (D71). Connections has a standard slot for data tools; keyword volumes, live rankings or backlinks plug into it later without changing anything else. Until then agents use the crawl, Search Console and GA4, and say plainly when something needs a tool we haven't added. | Build the system properly first, add tools when needed. |
 | 9 | Marketing Mouse and News to Blog | Not merged. Their WordPress, Ghost and Webflow publishers and their drafting flow are read as reference when the content module is built. | Avoids importing two more apps. |
 | 10 | Who pays for AI | The platform pays and includes an allowance in each plan; usage over the allowance stops (no surprise bills). | Agencies buy a service, not a key setup. Note: CLAUDE.md rule 6 ("users bring their own keys") was written for the open-source tool. Updating it is your call, since I don't edit CLAUDE.md. |
 
@@ -82,7 +82,7 @@ Two kinds, kept apart: reading data never gives permission to change the site.
 | Google Business Profile | Local listing, reviews, local searches | Free |
 | Bing Webmaster | Second index, Bing searches | Free |
 | PageSpeed and Chrome UX data | Real-user speed | Free |
-| DataForSEO | Live Google top 10, keyword volumes, competitors, backlinks | Pay per use, capped |
+| Later tools (plug-in slot) | Keyword volumes, live rankings, backlinks, when you decide | Per tool, capped |
 
 **Write (changes), in build order:**
 
@@ -100,8 +100,8 @@ Route A is the universal one: it lets the system change SEO on any site without 
 One structured record per site, refreshed by Watch. Every fact carries its source and date, and is marked "stated by the site", "inferred" or "answered by owner".
 - **Business:** name, what it sells, locations, audience, goals, conversions, tone, things never to touch.
 - **Pages:** every page with its title, description, headings, word count, links in and out, index status, speed, searches it ranks for, visits and conversions, last change.
-- **Keywords:** every search the site shows for (Search Console), plus volumes and the searches it should rank for (DataForSEO), grouped into topics, each mapped to one page.
-- **Competitors:** who ranks in the top 10 for the site's topics, and what they have that the site doesn't.
+- **Keywords:** every search the site shows for (Search Console), grouped into topics, each mapped to one page. Volumes come later from a keyword tool.
+- **Competitors:** named by the owner in the brief, crawled like the site; live top-10 data comes later from a tool.
 - **History:** every change made, when, and its result.
 - **Platform and write route:** what the site is built on and how changes reach it.
 
@@ -114,7 +114,7 @@ This module answers "does the system understand the site?". Today it holds about
 | Index check of important pages | Daily, up to 20 pages per site |
 | Crawl for changes | Weekly, plus after any change we make |
 | Speed | Weekly |
-| Live Google positions for tracked keywords | Weekly (paid, capped) |
+| Average positions per search and page (from Search Console) | Daily |
 | Alerts: traffic drop, page fell out of Google, new errors, competitor moved | Every daily read |
 
 Output: updates to the Site Model, and events for the Brain.
@@ -171,7 +171,6 @@ Output: updates to the Site Model, and events for the Brain.
 |---|---|---|---|
 | Hourly check of what's due | Every hour | No | $0 |
 | Data reads, crawl, index, speed, alerts | Daily or weekly | No | $0 (Google) |
-| Live Google positions and keywords | Weekly | No | About $1–3 per site per month (DataForSEO, estimate) |
 | Specialist job | Only on an event or top opportunity | Yes | Under $0.15 per job with caching (estimate; $0.34 measured today without it) |
 | Reviewer check | Every specialist output | Yes, small model | Under $0.01 (estimate) |
 | Strategy draft | Onboarding, then quarterly | Yes, top model | About $1 (estimate) |
@@ -204,7 +203,7 @@ The engine deploys by Wrangler from this repository. The broken Cloudflare "Work
 ## 6. Onboarding a site (same flow for you, users and agencies)
 
 1. **Add the website address.** The crawl starts at once (read-only).
-2. **Connect Google** with one sign-in. The system lists the matching Search Console, GA4 and Business Profile properties; the owner ticks them.
+2. **Connect Google:** the owner adds our email to Search Console and GA4 (as today); the system finds the matching properties and the owner ticks them.
 3. **Choose how changes reach the site.** The system detects the platform and suggests the route: Cloudflare, WordPress, Shopify, GitHub, or "advice only".
 4. **Short business brief.** Only the questions the site doesn't already answer, usually 3 to 6.
 5. **Within the hour:** the Site Model summary, the first audit, the top 10 opportunities, and a strategy to approve.
@@ -241,10 +240,7 @@ Each phase ends with a gate: a check that must pass before the next phase starts
 - **Operations:**
   - clear the 27 stuck jobs (I propose a verdict per job, you approve the list);
   - turn off the `seo-*` GitHub workflows in your site repositories (Manchester's own AI key goes too).
-- **You:**
-  - disconnect Cloudflare Workers Builds;
-  - start Google OAuth app verification (I prepare everything; Google needs the owner's account);
-  - create the DataForSEO account with a cap.
+- **You:** approve the stuck-jobs list. Optionally remove Cloudflare's GitHub build link for `seo-god` (it only causes the red check; the Worker keeps running).
 - **Gate:**
   - one plan;
   - one layout;
@@ -253,7 +249,7 @@ Each phase ends with a gate: a check that must pass before the next phase starts
   - no SEO running from GitHub.
 
 ### Phase 1: the system understands each site (2–3 weeks)
-- Complete the Site Model (section 3.3): the page inventory, keywords with volumes, competitors, GA4 conversions, live positions.
+- Complete the Site Model (section 3.3) from the data we already have: the page inventory and link graph, searches per page, topics, competitors' pages, GA4 conversions. Build the plug-in slot for later tools.
 - Build the new Brain run policy (section 3.5) and the cost cuts: caching, batch, small-model reviews.
 - Change specialist output to change sets and drafts (section 3.6).
 - **Gate:**
@@ -274,7 +270,7 @@ Each phase ends with a gate: a check that must pass before the next phase starts
 
 ### Phase 3: the app for users and agencies (3 weeks, can overlap phase 2)
 - New app: portfolio, site page (Site Model, opportunities, work, results), approvals inbox, autonomy settings, team and roles, client view, agency branding.
-- The onboarding flow from section 6, with Sign in with Google.
+- The onboarding flow from section 6.
 - Weekly email and the monthly branded report.
 - **Gate:** a new person can go from an invitation to an approved strategy on their own site in under 15 minutes, on a phone or a laptop.
 
@@ -303,7 +299,8 @@ Each phase ends with a gate: a check that must pass before the next phase starts
 
 | When | What |
 |---|---|
-| Phase 0 | Disconnect Cloudflare Workers Builds. Start Google OAuth verification on your Google account. Create the DataForSEO account and set its monthly cap. Approve the stuck-jobs list. |
+| Phase 0 | Approve the stuck-jobs list. (Optional: remove the Cloudflare GitHub build link that shows the red check.) |
+| When you choose | Add data tools (keyword volumes, rankings, backlinks) or Sign in with Google; each plugs into the Connections slot. |
 | Phase 2 | Move your sites' DNS to Cloudflare. Install the GitHub App on your site repositories. Say yes per site to turning changes on, and pick each site's autonomy level. |
 | Phase 3 | Brand: logo and colours (or approve my proposal). App domain (suggestion: app.erudience.com, keeping seo.erudience.com redirected). |
 | Phase 5 | Prices per plan. Stripe account. Legal entity for billing. Marketing site domain. Lawyer review of terms. |
