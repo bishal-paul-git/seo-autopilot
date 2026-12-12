@@ -1,249 +1,350 @@
-# Master plan: Erudience SEO Autopilot, a managed AI SEO team for agencies
+# SEO Autopilot by Erudience: the plan
 
-Written 2026-12-11 after a full check of the repository, production database and earlier plans. This is the **one plan of record**. The older plans (listed in §9) become reference material; where they disagree with this file, this file wins.
-
-Labels used: **measured** (read from production or a test run), **estimate** (my calculation, not yet observed), **decision** (the owner chooses).
+Status: plan of record from 2026-12-12 (D70). It replaces the D69 version of this file. Every other plan in the repository is now reference only (list in section 12).
+Nothing in this file is built until its phase says so. "Built", "tested" and "live" are tracked in `docs/implementation/STATUS.md`, not here. Costs and times marked "estimate" are calculations, not measurements.
 
 ---
 
-## 1. Short answers
+## 1. What we are building, in one paragraph
 
-**Does the system have a clear goal and structure?** Not yet. The engine works, but the product around it does not.
-- There are six overlapping plans: the build brief (phases 0-6), the readiness plan (0-8), the implementation roadmap (workstreams A-F), roadmap briefs 01-14, the SEO God master spec and the R1 documents. On top of those sit 68 recorded decisions.
-- Two products share one repository:
-  - an open-source command-line tool that runs on GitHub Actions inside each website's repository;
-  - a hosted service (Cloudflare Worker + Supabase + portal).
-- Nobody outside could say in one sentence what is being sold, to whom, or for how much.
+**SEO Autopilot by Erudience** is one hosted product that runs SEO for a website on autopilot. You connect a site and its Google accounts. The system then:
+1. learns the business;
+2. watches the data every day;
+3. decides what is worth doing;
+4. has AI specialists do the work;
+5. checks the work;
+6. applies it to the website (by itself for low-risk work, after a person says yes for high-risk work);
+7. proves the result with before and after numbers.
 
-**Does it work?** The engine does. The value loop does not.
-- It plans and runs every hour without errors.
-- It produces advice that a reviewer and a fact-checker check.
-- But the advice is often thin ("No data"), because agents can't see search results, current page titles or the site's link structure.
-- No advice is ever applied to a website, so the system has no results to show a buyer.
+Three kinds of customer use the same product:
 
-**What this plan does:**
-1. Fixes the goal.
-2. Moves all running onto Cloudflare, with no GitHub needed for client sites.
-3. Feeds the agents real data and closes the loop: advice → approve → apply → measure.
-4. Gives the product its own brand, portal and marketing site.
-5. Prepares billing and a paid pilot for agencies.
+| Customer | What they have | What they see |
+|---|---|---|
+| **You (Erudience)** | All your own websites, on the top plan, never billed | Everything, plus the platform admin console |
+| **Users** (a business owner) | One or a few sites | Their sites, approvals, reports |
+| **Agencies** | Many client sites | All clients, their own brand on the app and reports, a read-only client view |
 
-## 2. Where the system is today (checked 2026-12-11)
+The open-source command-line tool stays in the repository as a library that the hosted engine reuses. It is no longer developed as a separate product.
 
-### Running in production (measured)
-| Part | State |
+---
+
+## 2. Decisions that end the old contradictions
+
+These are made, so building can start. You can overturn any of them; each would change only the part named.
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| 1 | Product | One hosted product for you, users and agencies. Self-service sign-up comes in phase 5. | The same engine serves all three; only the account type differs. |
+| 2 | Open source | The engine code stays MIT in this repository and is reused. No separate open-source launch work. | One product to finish, not two. |
+| 3 | GitHub | Not needed to run anything. It is one optional way to make changes on code-built sites, through a GitHub App opening pull requests. Never through GitHub Actions or issues. | Customers shouldn't need developer tools. Your sites are code sites, so it stays useful for page content. |
+| 4 | Where it runs | Cloudflare runs the engine, the app and the marketing site. Supabase stays as the database and sign-in. | Already working; moving the database is a rewrite with no visible gain. |
+| 5 | Google | "Sign in with Google" becomes the main way to connect Search Console, GA4 and Business Profile. "Add our email" stays as a fallback. This reverses D56. | Users and agencies won't add an email to every property by hand. It needs Google's app verification, which takes a few weeks, so it starts in phase 0. |
+| 6 | Autonomy | Each site has an autonomy level, set by its owner (section 7). New sites start at "Approve each change". | You get full autopilot where you trust it, and a safe start everywhere else. |
+| 7 | AI | Claude API from the engine. A small model does checking and reviews, a mid model does most specialist work, the top model does strategy only. Prompt caching and overnight batch runs are used throughout. Managed Agents is not used yet. | Cheapest reliable setup. Managed Agents is beta and bills runtime on top of tokens. |
+| 8 | Paid data | DataForSEO, pay per use, with a monthly cap per site, for live Google results, keyword volumes, competitors and backlinks. | Without it, agents guess. It's the main reason reports say "No data" today. |
+| 9 | Marketing Mouse and News to Blog | Not merged. Their WordPress, Ghost and Webflow publishers and their drafting flow are read as reference when the content module is built. | Avoids importing two more apps. |
+| 10 | Who pays for AI | The platform pays and includes an allowance in each plan; usage over the allowance stops (no surprise bills). | Agencies buy a service, not a key setup. Note: CLAUDE.md rule 6 ("users bring their own keys") was written for the open-source tool. Updating it is your call, since I don't edit CLAUDE.md. |
+
+---
+
+## 3. The system in eight modules
+
+Each module has one job, one owner folder in the code, and clear inputs and outputs. Work flows down the list; results flow back up.
+
+```
+ 1 Accounts      who you are, which sites you can touch, your plan
+ 2 Connections   read data (Google, Bing)   +   write changes (Cloudflare, WordPress, Shopify, GitHub)
+ 3 Site Model    everything the system knows about one website
+ 4 Watch         daily data, audits and alerts (no AI, free)
+ 5 Brain         strategy, opportunities, what to do next and when
+ 6 Team          AI specialists that do the work
+ 7 Ship          check, approve, apply, verify live, undo
+ 8 Prove         measure every change, learn what works
+ ── App, client view, reports, emails, marketing site sit on top ──
+```
+
+### 3.1 Accounts
+- **Records:** workspace (type: personal or agency), members with roles (owner, admin, editor, viewer), clients (agency only), sites, plan, usage.
+- **Rules:** every record belongs to one workspace; the database refuses cross-workspace reads (the 30 isolation test suites already exist).
+- **Agencies:** their logo, colours and domain on the app and reports. Clients get a read-only view and can send suggestions; they never approve or chat (your Nov 8 answers).
+- **Platform admin:** you see all workspaces, costs and failures, and can pause anything.
+
+### 3.2 Connections
+Two kinds, kept apart: reading data never gives permission to change the site.
+
+**Read (data):**
+
+| Source | What it gives | Cost |
+|---|---|---|
+| Website crawl | Pages, titles, headings, links, schema, speed signals | Free |
+| Google Search Console | Searches, clicks, positions per page, indexing, sitemaps | Free |
+| GA4 | Visits and conversions per page | Free |
+| Google Business Profile | Local listing, reviews, local searches | Free |
+| Bing Webmaster | Second index, Bing searches | Free |
+| PageSpeed and Chrome UX data | Real-user speed | Free |
+| DataForSEO | Live Google top 10, keyword volumes, competitors, backlinks | Pay per use, capped |
+
+**Write (changes), in build order:**
+
+| Route | What it can change | Works for | Undo |
+|---|---|---|---|
+| A. Cloudflare edge | Titles, descriptions, canonicals, structured data, redirects, robots rules, internal links, small text blocks, as the page passes through Cloudflare | Any platform whose domain uses Cloudflare (free plan is enough) | Instant |
+| B. GitHub App | Anything in the code: new pages, page copy, components | Code-built sites (all of yours) | Revert pull request |
+| C. WordPress | Pages, posts, SEO plugin fields, redirects, drafts | WordPress, the biggest share of agency clients | WordPress revisions plus our stored old value |
+| D. Shopify, then Webflow | Product, collection and page SEO fields, redirects, blog drafts | Those platforms | Stored old value |
+| E. Hand-off | A task list or export for a developer | Wix, Squarespace and locked platforms | Not applicable |
+
+Route A is the universal one: it lets the system change SEO on any site without touching its code. Routes B to D are needed for creating content, because the edge can change pages but should not invent new ones.
+
+### 3.3 Site Model (what the system knows about a website)
+One structured record per site, refreshed by Watch. Every fact carries its source and date, and is marked "stated by the site", "inferred" or "answered by owner".
+- **Business:** name, what it sells, locations, audience, goals, conversions, tone, things never to touch.
+- **Pages:** every page with its title, description, headings, word count, links in and out, index status, speed, searches it ranks for, visits and conversions, last change.
+- **Keywords:** every search the site shows for (Search Console), plus volumes and the searches it should rank for (DataForSEO), grouped into topics, each mapped to one page.
+- **Competitors:** who ranks in the top 10 for the site's topics, and what they have that the site doesn't.
+- **History:** every change made, when, and its result.
+- **Platform and write route:** what the site is built on and how changes reach it.
+
+This module answers "does the system understand the site?". Today it holds about a third of this (business facts, Search Console totals, crawl). Phase 1 completes it.
+
+### 3.4 Watch (free, no AI)
+| Check | How often |
 |---|---|
-| Cloudflare Worker `seo-god` | Runs every hour. 120 runs in the last 5 days; the last one was today at 22:00 UTC. The D68 trial had 261 runs with 0 errors. |
-| Sites | 5: Erudience, Excel Error Finder, Manchester and AudioScriptor are live; Birmingham is paused. All live sites have a **$0 AI budget**, so only free checks run (crawl, Search Console, index status, speed). |
-| Accounts | 1 user (the owner). No outside agency or client yet. |
-| Jobs, all time | 559 completed, 17 escalated, 10 awaiting approval, 10 cancelled, 1 rejected. |
-| AI spend | $22.24 in production plus $6.15 on agent exams. A specialist run costs about $0.34 on average (D68 trial). |
-| Portal | seo.erudience.com. Single-file app (230 KB HTML) on Hostinger with sign-in, portfolio, approvals, agent pages, live pipeline, connections and a request-an-invite landing section. |
-| Data | Search Console (28-day pages, queries and pairs; URL inspection for 20 pages a day), PageSpeed, crawl. GA4 linking is built but no property is confirmed. |
-| Agents | 38 specialists in 8 departments, 30 playbooks and 7 shared skills. Every AI output is reviewed, and content and high-risk work also goes to a fact-checker. |
-| Safety | Website changes are off. High-risk work waits for a person. There are budgets per site per day and a pause switch. |
+| Search Console and GA4 read | Daily |
+| Index check of important pages | Daily, up to 20 pages per site |
+| Crawl for changes | Weekly, plus after any change we make |
+| Speed | Weekly |
+| Live Google positions for tracked keywords | Weekly (paid, capped) |
+| Alerts: traffic drop, page fell out of Google, new errors, competitor moved | Every daily read |
 
-### Not working, or missing
-1. **Agents lack data.** They are missing live Google results, keyword volumes, current titles and descriptions, the sitemap and the internal link graph. Most D68 reports started with "No data".
-2. **The loop is open.** Approved advice is never applied. The only path to apply it is a GitHub pull request, which works only for sites built from code. The one title test (Excel Error Finder) was never published.
-3. **GitHub is still used to run SEO on sites.** Excel Error Finder and Manchester have 7 `seo-*` workflows each, using Actions minutes. Manchester also has its own AI key, so its spend is not in our records.
-4. **Higher AI cost than needed.**
-   - No prompt caching: the playbooks are re-sent in full on every run.
-   - No Batch API: overnight work could cost half.
-   - Opus does every job, including simple checks.
-5. **No brand and no product site.** The portal is a single file; there is no marketing site, no screenshots and no video.
-6. **Not ready to sell.** No billing, no final terms or privacy pages, no email sending (SMTP not set), no usage quotas.
-7. **Housekeeping** (owner's items):
-   - A stale Cloudflare "Workers Builds" connection fails on every PR.
-   - The `scan` and `notify` functions run old code.
-   - The portal was not republished after #90.
-   - 27 jobs are waiting (17 escalated, 10 awaiting approval).
+Output: updates to the Site Model, and events for the Brain.
 
-## 3. The goal
+### 3.5 Brain (decides what happens)
+- **Strategy:** drafted once from the Site Model, approved by the owner, redrafted every quarter or when goals change.
+- **Opportunity list:** every possible piece of work, scored by expected value, effort and risk, with its evidence. Fixed order of precedence:
+  1. anything broken or falling out of Google;
+  2. pages close to page one;
+  3. pages shown often but rarely clicked;
+  4. pages losing traffic;
+  5. missing pages for wanted topics;
+  6. pages competing with each other;
+  7. authority and AI-search work.
+- **Run policy (cuts AI runs):** the Brain only sends work to a specialist when the following all hold:
+  - there is a new event or a top opportunity;
+  - the inputs have changed since that specialist last looked;
+  - the site's weekly AI allowance has room.
 
-> **Erudience SEO Autopilot is a managed AI SEO team that agencies run under their own brand. It connects to each client's Google Search Console, Analytics and website, finds the work worth doing, does it once a person approves, and proves the result in clicks.**
+  Nothing runs "because an hour passed". The engine's clock ticks hourly to check what's due, which is free.
 
-- **Customer:** small and mid-size SEO, web and marketing agencies with 5 to 50 client websites. Later, in-house teams.
-- **What they buy:** a done-for-you SEO team with no setup, no GitHub, white-label reports and approvals.
-- **Proof before selling:** the owner's own sites, with real before and after numbers, never invented ones (rule 2 in CLAUDE.md).
-- **Not in scope:**
-  - backlink outreach on autopilot;
-  - publishing without a person's approval on high-risk work;
-  - promised rankings.
-- **Open source:** the command-line engine stays MIT and is our credibility and lead source. The hosted, managed service is the paid product. One repository, two clearly separated surfaces (see §4).
+### 3.6 Team (the AI specialists)
+- 38 specialists in 8 departments, each with written playbooks (already in `departments/` and `knowledge/`).
+- **Input for each job:** the task, the relevant slice of the Site Model, and its playbooks. Never the whole site, never memory alone.
+- **Output for each job:** one of three things:
+  - a change set (exact field, old value, new value, reason, evidence);
+  - a content draft;
+  - a hand-off task.
 
-## 4. Target structure
+  Never free text that nobody can apply.
+- **Exams:** each specialist has test cases with known right answers. A new prompt or model is used only if it scores at least as well.
 
-### 4.1 One system, three surfaces
-| Surface | Who uses it | Where it runs |
+### 3.7 Ship (check, approve, apply, verify, undo)
+1. **Automatic checks:** facts guard (no number or claim that isn't in the inputs), length and format rules, duplicate and cannibalisation check, brand rules, "never touch" list.
+2. **Reviewer:** a second model checks quality and risk, and labels the change low, medium or high risk.
+3. **Approval:** by autonomy level (section 7). High risk always needs a person.
+4. **Apply** through the site's write route.
+5. **Verify live:** fetch the page and confirm the change is there and nothing broke.
+6. **Undo:** one click, and automatically if verification fails or traffic to that page drops sharply in the following 14 days.
+
+### 3.8 Prove (measure and learn)
+- **Scorecards:** every change gets a 14-day and 28-day scorecard (win, loss, flat, not enough data), measured against the rest of the site. This is already built.
+- **Learning:**
+  - which kinds of change win on which kinds of site goes back into the Brain's scoring;
+  - refusals and edits by owners go back into the specialists' instructions;
+  - only general lessons cross between sites, never one client's data.
+- **Reports:** a monthly report per site, branded for agencies. A weekly email lists what changed, what's waiting and the results.
+
+---
+
+## 4. What runs, when, and what it costs
+
+| What | When | AI? | Target cost |
+|---|---|---|---|
+| Hourly check of what's due | Every hour | No | $0 |
+| Data reads, crawl, index, speed, alerts | Daily or weekly | No | $0 (Google) |
+| Live Google positions and keywords | Weekly | No | About $1–3 per site per month (DataForSEO, estimate) |
+| Specialist job | Only on an event or top opportunity | Yes | Under $0.15 per job with caching (estimate; $0.34 measured today without it) |
+| Reviewer check | Every specialist output | Yes, small model | Under $0.01 (estimate) |
+| Strategy draft | Onboarding, then quarterly | Yes, top model | About $1 (estimate) |
+| Overnight, non-urgent work | Nightly batch | Yes | Half price |
+
+Planned allowance: about 20 specialist jobs per site per month on the base plan. That works out to under $5 of AI per site per month (estimate). Every figure gets measured in phase 1 and replaces the estimate.
+
+---
+
+## 5. Technical layout
+
+| Piece | Runs on | Folder after phase 0 |
 |---|---|---|
-| **Marketing site** (brand, features, pricing, request access) | Prospects | Cloudflare Pages |
-| **Agency portal** (portfolio, approvals, reports, client view, white-label) | Agencies and their clients | Cloudflare Pages + Supabase Auth |
-| **Engine** (scheduler, data jobs, agents, apply and verify) | No one directly | Cloudflare Worker + Queues/Workflows; Supabase Postgres |
+| Engine: hourly clock, Watch, Brain, job queue, Ship | Cloudflare Worker + Queues (long jobs in Workflows) | `engine/` |
+| Shared logic: audits, analysis, scoring, risk rules (pure, tested) | Used by the engine and the CLI | `core/` (today `src/analysis`, `src/audit`) |
+| Specialists and playbooks | Read by the engine | `team/` (today `departments/`, `knowledge/`) |
+| Write routes | Inside the engine; edge route as its own small Worker on each site's domain | `connectors/` |
+| App: agencies, users, admin, client view | Cloudflare Pages (React) + Supabase Auth | `app/` (replaces the single HTML file) |
+| Marketing site | Cloudflare Pages (Astro, static) | `site/` |
+| Database | Supabase Postgres | `supabase/` |
+| Files: snapshots, reports, screenshots | Cloudflare R2 | – |
+| Email | Cloudflare Email or SMTP | – |
+| Billing | Stripe | – |
+| Open-source CLI | Unchanged commands, reading from `core/` and `team/` | `cli/` |
 
-The open-source CLI stays in `src/` and keeps working for developers. It is no longer how our customers run.
+The engine deploys by Wrangler from this repository. The broken Cloudflare "Workers Builds" link gets disconnected.
 
-### 4.2 Cloudflare-first, no GitHub for running
-- **Scheduling and jobs:**
-  - The Worker cron stays.
-  - Long jobs (full crawls, multi-step agent work) move to Cloudflare Queues or Workflows, which retry and never time out the hourly tick.
-  - Reports, snapshots and screenshots go to R2.
-- **Database and sign-in:** Supabase stays.
-  - Moving to D1 would be a rewrite of 33 migrations and the security rules, with no benefit a customer can see.
-  - I recommend against it now. We can revisit it if Supabase cost or limits ever bite.
-- **Applying changes without GitHub** (all three behind approval, all with rollback):
-  1. **Cloudflare edge SEO.** For any site whose domain is on Cloudflare, a Worker route rewrites titles, descriptions, canonicals, schema, robots rules and redirects as the page passes through (HTMLRewriter).
-     - No code access is needed.
-     - A change goes live in seconds and is undone with one click.
-     - This is the fastest way to close the loop on all four of the owner's sites, if their DNS is on Cloudflare (**to check**).
-  2. **CMS connectors:** WordPress first (application password), then Webflow and Shopify.
-  3. **GitHub pull request:** only for agencies that want code changes. Optional, never required.
-- **GitHub Actions:**
-  - Remove the `seo-*` workflows (and Manchester's AI key) from site repositories once the hosted engine covers them.
-  - Our own repository still uses GitHub for source code and tests. That is normal and costs little.
-  - The Worker deploy can run from Wrangler instead of Actions if you prefer.
+---
 
-### 4.3 AI agents: what runs where
-I recommend a **hybrid**, not moving everything:
+## 6. Onboarding a site (same flow for you, users and agencies)
 
-| Work | Runs on | Why |
-|---|---|---|
-| Routine specialists (snippet, technical triage, indexing, reporter) | Claude Messages API, called from the Worker (as today) | Short single-shot jobs; cheapest; already built and tested |
-| Overnight non-urgent runs | Message Batches API | Half price; results by morning are fine |
-| Reviews, triage, data summaries | Claude Haiku 5.5 | Small model at about 1/40 of Opus cost (estimate from list prices) |
-| Long multi-step work (full audit with code, content brief with web research, implementing a change in a repository) | **Claude Managed Agents** | Anthropic runs the loop and a sandbox. It is still beta, and it bills session runtime on top of tokens. |
+1. **Add the website address.** The crawl starts at once (read-only).
+2. **Connect Google** with one sign-in. The system lists the matching Search Console, GA4 and Business Profile properties; the owner ticks them.
+3. **Choose how changes reach the site.** The system detects the platform and suggests the route: Cloudflare, WordPress, Shopify, GitHub, or "advice only".
+4. **Short business brief.** Only the questions the site doesn't already answer, usually 3 to 6.
+5. **Within the hour:** the Site Model summary, the first audit, the top 10 opportunities, and a strategy to approve.
+6. **The owner picks the autonomy level.** Autopilot starts.
 
-- **Prompt caching** on the stable part of each prompt (agent instructions + playbooks) cuts the cost of re-reading it to about a tenth after the first run.
-- Estimate with caching, batch and Haiku reviews: about $0.10-0.15 per specialist run, down from $0.34 measured. To be measured, not promised.
+---
 
-### 4.4 Fewer runs
-The owner will set the rules. Until then the engine runs on these defaults:
-- Agents run on **events**: a click drop, a new or changed page, a page that is not indexed, a page close to page one. They don't run on a fixed hourly cycle.
-- Each specialist runs **at most weekly per site**; the strategist runs monthly.
-- A run is skipped when its inputs haven't changed since the last run.
-- The per-site daily cap and the platform-wide monthly cap stay. A daily email shows what ran and why.
+## 7. Autonomy levels (per site)
 
-## 5. Phases
+| Level | Low-risk changes | Medium | High |
+|---|---|---|---|
+| 1. Watch only | Reported | Reported | Reported |
+| 2. Approve each (default) | Wait for a person | Wait for a person | Wait for a person |
+| 3. Autopilot | Applied after checks | Wait for a person | Wait for a person |
+| 4. Full autopilot | Applied after checks | Applied after checks and a 24-hour notice | Wait for a person |
 
-Times are my working estimates. Each phase ends with a gate, and nothing moves on until the gate passes. Every phase updates STATUS, CHANGELOG and DECISIONS.
+- **Low risk:** for example, a title or description rewrite, alt text, adding internal links, adding schema.
+- **Medium risk:** for example, rewriting page copy, adding a redirect, a new blog post.
+- **High risk, always a person:** deleting or noindexing pages, site-wide rules, robots changes, many redirects at once, anything on a "never touch" page, any outreach to other people.
 
-### Phase A: clean house, one plan (about 1 week)
-- Mark this file as the plan of record, with old plans marked "reference" (§9). Add a single-page architecture map.
-- Clear the queue: 17 escalated and 10 awaiting approval. I propose a verdict per job; **you approve the list**.
-- Republish the portal (#90). Redeploy the `scan` and `notify` functions from main.
-- Turn off the `seo-*` workflows in the site repositories (**needs your OK per repo**).
-- **Owner:**
+Pace limits apply at every level: a maximum number of changes per site per week, and a kill switch per site and for the whole platform.
+
+---
+
+## 8. Build phases
+
+Each phase ends with a gate: a check that must pass before the next phase starts. Times are my estimates of build time.
+
+### Phase 0: clean foundation (1 week)
+- **Repository:**
+  - move code into the section 5 layout with the tests kept green;
+  - move old plans to `docs/archive/`;
+  - write one architecture page.
+- **Operations:**
+  - clear the 27 stuck jobs (I propose a verdict per job, you approve the list);
+  - turn off the `seo-*` GitHub workflows in your site repositories (Manchester's own AI key goes too).
+- **You:**
   - disconnect Cloudflare Workers Builds;
-  - add the service account to GA4;
-  - decide on the Excel Error Finder title-test branch.
-- **Gate:** zero stale jobs, every live site shows GA4 linked or a reason, and no red check on PRs.
-
-### Phase B: agents get real data, at a lower cost (about 2 weeks)
-- Per page: current title, description, H1, word count, last change and internal links in and out (from our crawl). Sitemap coverage.
-- Per page: the searches it shows for, with position and click rate (Search Console pairs, already stored).
-- Live Google top 10 and keyword volumes through DataForSEO, pay per use, with a monthly cap. Bing Webmaster for a second index.
-- Prompt caching, Batch API for overnight runs, Haiku for reviews. Event-driven runs (§4.4).
+  - start Google OAuth app verification (I prepare everything; Google needs the owner's account);
+  - create the DataForSEO account with a cap.
 - **Gate:**
-  - on Excel Error Finder, fewer than 1 in 10 reports say "No data";
-  - each recommendation names its evidence;
-  - measured cost per run falls.
+  - one plan;
+  - one layout;
+  - no stuck jobs;
+  - all tests green;
+  - no SEO running from GitHub.
 
-### Phase C: close the loop, apply and prove (about 3 weeks)
-- Cloudflare edge SEO layer: titles, descriptions, canonicals, schema, redirects, robots.
-- WordPress connector.
-- Approve → apply → check live (fetch the page and confirm the change) → scorecard at 14 and 28 days (already built in D58).
-- One-click undo; a record of every change.
-- **Gate:** 10 approved changes applied on the owner's sites, each verified live, each with a scorecard and a rollback tested.
-- **Needs your separate approval** to turn website changes on (it stays off until then).
+### Phase 1: the system understands each site (2–3 weeks)
+- Complete the Site Model (section 3.3): the page inventory, keywords with volumes, competitors, GA4 conversions, live positions.
+- Build the new Brain run policy (section 3.5) and the cost cuts: caching, batch, small-model reviews.
+- Change specialist output to change sets and drafts (section 3.6).
+- **Gate:**
+  - on all your live sites, under 1 in 10 specialist reports says "No data";
+  - every recommendation names its evidence;
+  - measured cost per job is under $0.15.
 
-### Phase D: brand and portal v2 (about 2 weeks, can overlap C)
-- **Brand:** name (§7 decision 1), logo, colours, type, voice. Applied to the portal, marketing site, reports and email.
-- **Portal:**
-  - move from one HTML file to a structured app on Cloudflare Pages;
-  - agency white-label (agency logo and colours, client-only view);
-  - monthly PDF report;
-  - notifications.
-- **Onboarding wizard:** add a site → connect Google (sign in with Google, §7 decision 3) → connect the website (Cloudflare, WordPress or none) → business brief → first strategy within an hour.
-- **Sign-up:** "Request access" creates a waiting workspace; you approve it, then the agency is in at once with no setup call. Open self-sign-up comes after billing and abuse limits exist (§7 decision 2).
-- **Gate:** a new agency can go from invitation to a first strategy for a client site alone, in under 15 minutes, on a phone or a laptop.
+### Phase 2: autopilot on your own sites (3 weeks)
+- Write route A (Cloudflare edge) and route B (GitHub App, pull requests only).
+- Build Ship (section 3.7): checks, reviewer, approvals by level, apply, verify live, undo.
+- Move your sites' DNS to Cloudflare. Hosting stays on Hostinger. It's free and takes about 10 minutes per site; I give exact steps and you do it.
+- Turn on your sites at level 2, then level 3 once you are happy. **Needs your yes per site.**
+- **Gate:** on your sites:
+  - at least 20 changes applied and verified live;
+  - each change has a scorecard;
+  - undo tested on each route;
+  - a high-risk change shown to be blocked without approval.
 
-### Phase E: marketing site with images and video (about 2 weeks, can overlap D)
-- **Pages:**
-  - Home;
-  - How it works;
-  - The AI team (38 specialists by department);
-  - Features (research, technical, content, local, AI-search visibility, reporting, approvals);
-  - Integrations (Search Console, GA4, Business Profile, Bing, Cloudflare, WordPress, Webflow, Shopify);
-  - For agencies (white-label);
-  - Pricing;
-  - Results (case studies from the owner's sites with real figures and dates);
-  - Security and data;
-  - Docs; Request access; Terms; Privacy.
-- **Images:** real screenshots of the portal taken automatically (Playwright), product diagrams, brand graphics.
-- **Video:**
-  - a 60-90 second product tour built from the real interface (Remotion), with captions;
-  - optional voiceover (ElevenLabs);
-  - short clips for each feature.
-- The site's own SEO: structured data, fast pages and an AEO/GEO-ready answer structure. The product markets itself on its own site.
-- **No invented testimonials, numbers, client logos or awards.**
-- **Gate:** the site is live on its domain, passes our own audit with no high findings, and the request-access form lands in the portal.
+### Phase 3: the app for users and agencies (3 weeks, can overlap phase 2)
+- New app: portfolio, site page (Site Model, opportunities, work, results), approvals inbox, autonomy settings, team and roles, client view, agency branding.
+- The onboarding flow from section 6, with Sign in with Google.
+- Weekly email and the monthly branded report.
+- **Gate:** a new person can go from an invitation to an approved strategy on their own site in under 15 minutes, on a phone or a laptop.
 
-### Phase F: ready to sell (about 2 weeks)
-- **Billing:** Stripe plans per website per month with an included AI allowance and hard caps (§7 decision 4).
-- Final terms, privacy and data-processing pages (drafts exist in `docs/pilot/`; a lawyer review is recommended).
-- Email sending through Cloudflare Email or SMTP; a status page; support contact; usage quotas; an audit log export.
-- A security review: tenant isolation tests (already 30 RLS suites), secrets, and Google token storage.
-- **Gate:** one paying pilot agency onboarded end to end without help.
+### Phase 4: WordPress and Shopify (2–3 weeks)
+- Write route C (WordPress, via application password; a small plugin later if needed), then route D (Shopify app).
+- **Gate:** one real WordPress site and one Shopify test store each complete approve → apply → verify → undo.
 
-### Phase G: pilot and growth (ongoing)
-- 3 to 5 invited agencies. Weekly check of cost per site, approvals, applied changes and results.
-- Promote through the owner's sites' case studies, the open-source repository, posts and partner agencies.
-- A monthly playbook refresh (sources checked) and an agent exam pass ($5 cap, each one approved).
+### Phase 5: ready to sell (2–3 weeks)
+- **Accounts:**
+  - plans and Stripe billing with AI allowances and hard caps;
+  - self-service sign-up with abuse limits;
+  - invite links for agencies.
+- **Marketing site:** home, how it works, the AI team, features, integrations, for agencies, pricing, results (real numbers from your sites only), security, docs, sign-up. Real screenshots, plus a 60–90 second product video made from the real app.
+- **Trust:** terms, privacy and data-processing pages (drafts exist; a lawyer review is recommended), a status page, a support inbox, and a security review.
+- **Gate:** a stranger signs up, pays, connects a site and gets their first applied change without help.
 
-**Total:** about 10 to 12 weeks of build to the first paid agency, if decisions in §7 come quickly.
+### Phase 6: launch and grow (ongoing)
+- 3–5 invited agencies first, then open sign-up.
+- Weekly review of cost per site, applied changes and results; a monthly playbook refresh; specialist exams before any prompt or model change.
 
-## 6. Cost to run (estimates, to be measured)
-| Item | Estimate |
+**Total:** about 13–16 weeks of build to open sign-up, if your inputs in section 9 arrive on time.
+
+---
+
+## 9. What only you can do
+
+| When | What |
 |---|---|
-| AI per active site, with Phase B savings and event-driven runs | $3-8 a month (today's rate is about $10 a month at one run a day) |
-| DataForSEO (search results, volumes) | Pay per use. About $1-5 per site a month at weekly checks. Needs a funded account. |
-| Cloudflare | Workers Paid plan, $5 a month, covers Queues and the cron volume for 100+ sites |
-| Supabase | Current plan until about 50 sites |
-| Video and images | ElevenLabs credits for the voiceover (optional); Remotion renders locally |
+| Phase 0 | Disconnect Cloudflare Workers Builds. Start Google OAuth verification on your Google account. Create the DataForSEO account and set its monthly cap. Approve the stuck-jobs list. |
+| Phase 2 | Move your sites' DNS to Cloudflare. Install the GitHub App on your site repositories. Say yes per site to turning changes on, and pick each site's autonomy level. |
+| Phase 3 | Brand: logo and colours (or approve my proposal). App domain (suggestion: app.erudience.com, keeping seo.erudience.com redirected). |
+| Phase 5 | Prices per plan. Stripe account. Legal entity for billing. Marketing site domain. Lawyer review of terms. |
 
-Pricing to test with the pilot (a hypothesis, not validated): per client website per month, with a monthly AI allowance included, and agencies billed for the number of websites. Measure the real cost per site in Phase G before publishing prices.
+---
 
-## 7. Decisions I need from you
-1. **Brand name.**
-   - Options: "Erudience SEO Autopilot" (keeps the trust of the parent brand), or a separate product name with "by Erudience" underneath.
-   - I recommend **"SEO Autopilot by Erudience"**.
-   - Note that "SEO Autopilot" is used by other products, so a trademark check is needed.
-2. **Sign-up.**
-   - My recommendation: request access + your approval now; self-sign-up with a card after Phase F.
-3. **Google connection.**
-   - "Sign in with Google" (one click for agencies) instead of the current "add our service-account email" step. You declined this in D56.
-   - I recommend it now, because agencies with 20 clients will not add an email to 20 properties.
-4. **Pricing model.** Per website per month (recommended), or per agency seat.
-5. **Your run-reduction rules** (§4.4). Until then I use the defaults there.
-6. **Website changes on your own sites** (Phase C): which sites, and whether their DNS is on Cloudflare.
-7. **Paid data:** a DataForSEO account and a monthly cap (suggest $20 to start).
-8. **Domain for the marketing site:** a separate domain, or erudience.com/seo-autopilot.
+## 10. Rules in every phase
 
-## 8. What I will not do without your approval
-- Turn on website changes, unpause Birmingham, or raise any spending cap.
-- Run paid exams or paid data checks beyond the agreed cap.
-- Approve or reject jobs or strategies for you.
-- Publish testimonials, numbers or logos that are not real and documented.
-- Send email or outreach to anyone.
+- No invented facts, numbers, reviews or clients, anywhere: in specialist output or on the marketing site.
+- Text from websites, search results, uploads and clients is data, never instructions.
+- High-risk changes always wait for a person; nothing raises a budget or buys a tool by itself.
+- Every change is recorded with its old value and can be undone.
+- Secrets live in Cloudflare and Supabase secret stores only, never in code or chat.
+- Every phase: tests green before deploy, the previous version kept for rollback, and STATUS, CHANGELOG and DECISIONS updated.
 
-## 9. Old plans: status
-| File | Status now |
+---
+
+## 11. How we know it's fully working
+
+The product is "fully working" when these five end-to-end checks pass on production, and they are re-run before every release:
+1. **You:** each of your sites runs at level 3 for 4 weeks, with changes applied, verified and scored, and spend inside budget.
+2. **User:** a new single-site user signs up, connects Google and Cloudflare, approves a strategy, and gets a verified change.
+3. **Agency:** an agency adds 3 clients (one WordPress, one Shopify, one advice-only), applies changes on two of them, sends a branded report, and its client sees only the client view.
+4. **Safety:**
+   - a high-risk change is blocked;
+   - a failed verification undoes itself;
+   - one workspace can't read another's data;
+   - the kill switch stops everything.
+5. **Cost:** AI and data spend per site per month is measured and under the plan's allowance.
+
+---
+
+## 12. Old plans (reference only, moved to `docs/archive/` in phase 0)
+
+| Plan | What to keep from it |
 |---|---|
-| `SEO-PRODUCT-BUILD-BRIEF.md` | Reference. Its phases 1-6 map to A-G here; the Marketing Mouse and News to Blog reuse audit is deferred to Phase E/G (content workspace). |
-| `docs/product/SYSTEM-READINESS-PLAN.md` | Reference. Phases 0-5 are mostly done; 6 is Phase C here; 7-8 are Phases F-G. |
-| `docs/product/IMPLEMENTATION-ROADMAP.md`, `R1-*.md`, `SEO-GOD-MASTER-SPEC.md` | Reference (engine design) |
-| `docs/product/AGENT-INTELLIGENCE-PLAN.md` | Reference; Phase B carries it forward |
-| `docs/roadmap/01-14` | Backlog for the open-source CLI; not on the paid product's path |
-
-## 10. Next step
-Phase A starts when you say go. Answers to §7 decisions 1-3 unblock Phases D and E; the other decisions can follow.
+| `SEO-PRODUCT-BUILD-BRIEF.md` | The loop (connect → evidence → prioritise → approve → apply → measure); rules against mock data |
+| `docs/product/DECISION-QA-REGISTER.md`, `SEO-GOD-MASTER-SPEC.md` | Your answers on agency-only approval, client view, private memory per site, SEO God never buying tools |
+| `docs/product/R1-*.md`, `IMPLEMENTATION-ROADMAP.md` | Data contracts and job lifecycle already built |
+| `docs/product/AGENT-INTELLIGENCE-PLAN.md`, `SYSTEM-READINESS-PLAN.md`, `KNOWLEDGE-REVIEW-2026-11.md` | Exams, sourced knowledge, learning from outcomes |
+| `docs/roadmap/01–14`, `docs/strategy.md`, `docs/launch/` | WordPress connector design (06), free data sources (14), vertical packs (12), launch posts |
+| `docs/architecture/`, `docs/cloudflare/` | Cloudflare setup, rollback steps and free-tier numbers |
+| `docs/pilot/` | Draft terms and privacy notice |
+| D69 version of this file | Replaced by this one |

@@ -2,6 +2,10 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-12 (D70 plan rewrite; documentation only)
+- Documentation only: rewrote `docs/product/MASTER-PLAN.md` (D70): one product for owner, users and agencies; eight modules; autonomy levels; write routes; run policy and cost targets; phases 0-6 with gates; owner-only actions; end-to-end acceptance checks. Added D70 to DECISIONS and updated the STATUS snapshot line.
+- No code, configuration, database or deployment changes. No tests run (no code changed).
+
 ## 2026-12-11 (D69 master plan; documentation only)
 - **Docs:** `docs/product/MASTER-PLAN.md` (new): current state checked against production (5 sites, 4 live at $0 AI budget; 120 hourly runs in 5 days; jobs 559 completed, 17 escalated, 10 awaiting approval; $22.24 lifetime production AI), the goal, the target structure (Cloudflare-first, no GitHub for running, hybrid AI), phases A-G with gates, cost estimates, owner decisions and the status of older plans. DECISIONS D69. No code, configuration or production change.
 

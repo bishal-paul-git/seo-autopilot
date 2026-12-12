@@ -1125,3 +1125,9 @@ Decision: `docs/product/MASTER-PLAN.md` becomes the plan of record (phases A-G).
 - Changes are applied through a Cloudflare edge SEO layer and CMS connectors, with GitHub optional.
 - Hybrid AI: Messages API with prompt caching and the Batch API for routine work, Haiku for reviews, Managed Agents only for long multi-step jobs.
 Tradeoffs: keeping Supabase avoids a rewrite with no customer benefit. Edge SEO only works for sites on Cloudflare. Managed Agents is beta and bills runtime, so it is not used for short jobs. Decisions in §7 of the plan are the owner's.
+
+## D70 (2026-12-12): one product, eight modules, phases 0-6 (replaces D69's plan)
+Context: the owner rejected D69's plan as still unclear and asked for one organised plan for a complete autopilot system that runs the owner's sites and is sold to users and agencies.
+Decision: `docs/product/MASTER-PLAN.md` is rewritten as the plan of record. One hosted product, "SEO Autopilot by Erudience", for three account types (owner, users, agencies). Eight modules: Accounts, Connections, Site Model, Watch, Brain, Team, Ship, Prove. Per-site autonomy levels 1-4 (default 2, approve each). Write routes in order: Cloudflare edge, GitHub App (pull requests only), WordPress, Shopify then Webflow, hand-off. Sign in with Google becomes the main Google connection (reverses D56; service-account email stays as fallback). DataForSEO pay per use with caps. The platform pays for AI within plan allowances. Marketing Mouse and News to Blog are reference only. The open-source CLI stays as a library, not a separate product.
+Tradeoffs: Google OAuth needs app verification (weeks), so it starts in phase 0. The edge route needs the domain on Cloudflare (owner's sites need a DNS move). Platform-paid AI conflicts with CLAUDE.md rule 6, which was written for the open-source tool; the owner decides whether to update it.
+Status: proposed; build starts on the owner's go.
