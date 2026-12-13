@@ -6,6 +6,7 @@ Dated session entries; history is preserved. Product release notes are in the ro
 - Test added: `test/modules.test.mjs` (module map: every path exists, every source file has one owner). Map: `docs/architecture/modules.json`.
 - Documentation: `docs/ARCHITECTURE.md` (one page: modules, state, missing parts). Moved 10 old plans from `docs/product/` and `docs/architecture/` to `docs/archive/`; links updated in STATUS, DECISIONS, docs/cloudflare/README.md and three code comments (`src/god/knowledge.mjs`, `src/analysis/exams.mjs`, `src/core/job-lifecycle.mjs`). "Reference only" banners on the archive, `SEO-PRODUCT-BUILD-BRIEF.md`, `docs/roadmap/README.md`, `START-HERE-PROMPT.md`, `docs/strategy.md`. MASTER-PLAN phase 0 wording updated (D72).
 - Checks: `npm test` 725/725 pass.
+- Deployment and production actions (owner-approved 2026-12-13): cancelled 26 stale jobs in production (`status = cancelled`, reason in `error`); the 2 Manchester scan failures stay escalated. Disabled (not deleted) all 12 `seo-*` GitHub workflows in `bishal-paul-git/excel-error-finder` and all 12 in `bishal-paul-git/tenanthousingdisrepair` (the Manchester site); each shows `disabled_manually` and can be re-enabled in one click.
 - Read-only production check: 28 jobs waiting (10 awaiting approval, 18 escalated) listed for the owner's verdict; Manchester's last two scans failed with HTTP 403 from the scan function (the site answers 200 from this container). No production changes.
 
 ## 2026-12-12 (D70 plan rewrite; documentation only)
