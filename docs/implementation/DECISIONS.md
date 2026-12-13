@@ -1148,3 +1148,11 @@ Tradeoff: adding our email is a manual 2-minute step per property rather than on
 Owner: (A) use Claude Managed Agents for doing the SEO work on sites; (B) erudience.com is the first site; (D) the owner has no time to approve changes, in production or for users on autopilot, so safety must come from automatic checks, limits, live verification and undo, not from a person approving each change. (C) the first kind of work is not chosen yet: plan it first, in small topics, one at a time, so the owner can think and add what they have in mind.
 Status: planning. PHASE-1-PLAN.md (draft of 2026-12-13) is superseded by the topic-by-topic plan in docs/product/PLAN-TOPICS.md; nothing is built until the topics are agreed.
 Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be measured); running without approvals moves all trust onto the automatic gates, so those are planned before any agent touches a site.
+
+## D75 (2026-12-13): the live system keeps running; the new system is designed and built separately
+- Owner: "Keep the connected things running and fix and design the system separate."
+- The live system (Cloudflare Worker `seo-god`, Supabase project tables and Edge Functions `scan`/`notify`/`ingest`, Google service-account reads, portal) stays as it is. Only fixes for things that break are made to it, each recorded with a rollback.
+- The agent-based system (D74) is designed in `docs/product/PLAN-TOPICS.md` and, when building starts, built beside the live one: its own folder, its own Worker or schedule, its own tables or schema. It does not change live tables, functions or the Worker's schedule.
+- A site moves to the new system only by a per-site cutover the owner agrees to; until then the live system keeps serving it.
+- Tradeoff: two systems for a while (some duplicated reads and cost) in exchange for no disruption to the sites that are connected and working now.
+- Open: whether the site-repo seo-* workflows disabled earlier today (Excel Error Finder, tenanthousingdisrepair; they submitted IndexNow) are switched back on. Asked of the owner; not changed.

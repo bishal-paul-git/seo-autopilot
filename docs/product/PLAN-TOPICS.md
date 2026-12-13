@@ -4,6 +4,8 @@ The owner plans the system in small topics. Each topic gets agreed, written here
 
 Fixed so far (D74): Claude Managed Agents do the work; erudience.com is the first site; the target is autopilot without a person approving each change.
 
+Separate track (D75): the live system keeps running untouched (fixes only). Everything planned here is built beside it and takes over a site only by a cutover the owner agrees to.
+
 | # | Topic | Status |
 |---|---|---|
 | 1 | The work: which SEO jobs the system does, and how each is treated (automatic, automatic with notice, never, later) | open |

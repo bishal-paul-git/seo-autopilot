@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-13 (D75 separate track; documentation only)
+- D75 recorded: live system untouched except fixes; new agent system designed and built separately; per-site cutover by the owner. Live check (read-only SQL): priorities ×2 (latest 22:01 UTC) and search_snapshot ×1 completed in the last 6 hours. Nothing deployed or changed.
+
 ## 2026-12-13 (D74 planning approach; documentation only)
 - Owner decisions A/B/D recorded as D74; `docs/product/PLAN-TOPICS.md` started; `PHASE-1-PLAN.md` marked superseded.
 
