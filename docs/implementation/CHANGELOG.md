@@ -6,7 +6,8 @@ Dated session entries; history is preserved. Product release notes are in the ro
 - Code: `src/hosted/scan.mjs` retries the crawl once at concurrency 1 after a pause (default 20 s, `retryDelayMs`) when the home page answers 403, 429, 503 or nothing. Test added to `test/discover.test.mjs`.
 - Evidence (read-only): jobs table shows Manchester scans failed 403 on 2026-12-11 and 2026-12-12 and passed before and after; GET of the home page with the scan user agent returned 200 from the container and through pg_net from the database host. Host: shared Apache/Passenger.
 - Checks: `npm test` 726/726 pass.
-- Deployment: none. The `scan` Edge Function is unchanged.
+- Deployment (owner go, same day): `scan` Edge Function v5, the live v4 source with the module pin moved from 674a931 to 98aabd5 (only `scan.mjs` retry and additive `priorities.mjs` metrics differ). Checked through pg_net: no secret → 403; job-mode scan of the Manchester site → 200, snapshot stored. Rollback: redeploy with the 674a931 pin.
+- Documentation: D73 connection approach in `docs/product/MASTER-PLAN.md` (decision 11, section 3.2 Bing/IndexNow rows and connection checklist, section 6 onboarding, phase 1 item and gate) and `DECISIONS.md`.
 
 ## 2026-12-13 (D72 phase 0 started; documentation and test only)
 - Test added: `test/modules.test.mjs` (module map: every path exists, every source file has one owner). Map: `docs/architecture/modules.json`.

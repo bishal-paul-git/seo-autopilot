@@ -44,6 +44,7 @@ These are made, so building can start. You can overturn any of them; each would 
 | 8 | Paid data | None now (D71). Connections has a standard slot for data tools; keyword volumes, live rankings or backlinks plug into it later without changing anything else. Until then agents use the crawl, Search Console and GA4, and say plainly when something needs a tool we haven't added. | Build the system properly first, add tools when needed. |
 | 9 | Marketing Mouse and News to Blog | Not merged. Their WordPress, Ghost and Webflow publishers and their drafting flow are read as reference when the content module is built. | Avoids importing two more apps. |
 | 10 | Who pays for AI | The platform pays and includes an allowance in each plan; usage over the allowance stops (no surprise bills). | Agencies buy a service, not a key setup. Note: CLAUDE.md rule 6 ("users bring their own keys") was written for the open-source tool. Updating it is your call, since I don't edit CLAUDE.md. |
+| 11 | Connecting a website (D73) | Works like hiring an SEO agency, which asks for three things in order: **your data** (add our email to Search Console and GA4; Bing imports from Search Console), **your website** (one write route, which the system picks from the crawl), **your approval** (strategy and autonomy level). The system detects the platform and where the domain's DNS is, so nobody is asked "do you have GitHub?"; GitHub is offered only when the site is built from code. Every site has a connection checklist with a live health check. | Google's service-account access is the standard agency method and needs no Google app verification. Plain questions and auto-detection get non-technical owners connected in minutes. |
 
 ---
 
@@ -80,7 +81,8 @@ Two kinds, kept apart: reading data never gives permission to change the site.
 | Google Search Console | Searches, clicks, positions per page, indexing, sitemaps | Free |
 | GA4 | Visits and conversions per page | Free |
 | Google Business Profile | Local listing, reviews, local searches | Free |
-| Bing Webmaster | Second index, Bing searches | Free |
+| Bing Webmaster | Second index, Bing searches. Connected by the owner importing the site from Search Console in Bing, then adding our access, or pasting a Bing API key | Free |
+| IndexNow | Tells Bing, Yandex and others about new or changed pages within minutes. The system hosts the key file through the write route (or the owner uploads one file) and submits changes itself (D73: replaces the site-repo workflows switched off in phase 0) | Free |
 | PageSpeed and Chrome UX data | Real-user speed | Free |
 | Later tools (plug-in slot) | Keyword volumes, live rankings, backlinks, when you decide | Per tool, capped |
 
@@ -93,6 +95,8 @@ Two kinds, kept apart: reading data never gives permission to change the site.
 | C. WordPress | Pages, posts, SEO plugin fields, redirects, drafts | WordPress, the biggest share of agency clients | WordPress revisions plus our stored old value |
 | D. Shopify, then Webflow | Product, collection and page SEO fields, redirects, blog drafts | Those platforms | Stored old value |
 | E. Hand-off | A task list or export for a developer | Wix, Squarespace and locked platforms | Not applicable |
+
+**Connection checklist (D73).** Every site shows the same list, each with a status (connected, needs you, not used) and a daily health check: website reachable, Search Console, GA4, Bing, IndexNow, write route, people (who gets reports and approvals). A broken connection raises an alert and the work that depends on it pauses with the reason, instead of failing quietly.
 
 Route A is the universal one: it lets the system change SEO on any site without touching its code. Routes B to D are needed for creating content, because the edge can change pages but should not invent new ones.
 
@@ -202,9 +206,11 @@ The engine deploys by Wrangler from this repository. The broken Cloudflare "Work
 
 ## 6. Onboarding a site (same flow for you, users and agencies)
 
-1. **Add the website address.** The crawl starts at once (read-only).
-2. **Connect Google:** the owner adds our email to Search Console and GA4 (as today); the system finds the matching properties and the owner ticks them.
-3. **Choose how changes reach the site.** The system detects the platform and suggests the route: Cloudflare, WordPress, Shopify, GitHub, or "advice only".
+Like an agency, it asks for data, then the website, then approval (D73). Each step is one screen with a plain question, a short guide and a "Check" button that confirms it worked.
+
+1. **Add the website address.** The crawl starts at once (read-only). It also detects what the site is built on and where its domain's DNS is managed.
+2. **Connect your data:** add our email to Search Console and GA4 (as today; no Google sign-in or app verification needed). The system finds the matching properties and links them. Then Bing: import the site from Search Console in Bing Webmaster and give us access. IndexNow is set up for the owner.
+3. **Connect your website (so changes can be made).** The system recommends one route from step 1, in plain words: "Your domain is on Cloudflare: connect it" / "Your site is WordPress: install our plugin" / "Your site is built from code: connect GitHub" / "Your platform is locked: we'll write tasks for your developer". Until a route is connected the site runs in advice-only mode, and says so.
 4. **Short business brief.** Only the questions the site doesn't already answer, usually 3 to 6.
 5. **Within the hour:** the Site Model summary, the first audit, the top 10 opportunities, and a strategy to approve.
 6. **The owner picks the autonomy level.** Autopilot starts.
@@ -252,7 +258,9 @@ Each phase ends with a gate: a check that must pass before the next phase starts
 - Complete the Site Model (section 3.3) from the data we already have: the page inventory and link graph, searches per page, topics, competitors' pages, GA4 conversions. Build the plug-in slot for later tools.
 - Build the new Brain run policy (section 3.5) and the cost cuts: caching, batch, small-model reviews.
 - Change specialist output to change sets and drafts (section 3.6).
+- Connections done properly (D73): the connection checklist with daily health checks; platform and DNS detection that recommends the write route; IndexNow and Bing Webmaster in the engine (no site-repo workflows).
 - **Gate:**
+  - every live site of yours shows a complete connection checklist (each item connected, or a stated reason);
   - on all your live sites, under 1 in 10 specialist reports says "No data";
   - every recommendation names its evidence;
   - measured cost per job is under $0.15.
