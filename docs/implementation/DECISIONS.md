@@ -1155,4 +1155,4 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - The agent-based system (D74) is designed in `docs/product/PLAN-TOPICS.md` and, when building starts, built beside the live one: its own folder, its own Worker or schedule, its own tables or schema. It does not change live tables, functions or the Worker's schedule.
 - A site moves to the new system only by a per-site cutover the owner agrees to; until then the live system keeps serving it.
 - Tradeoff: two systems for a while (some duplicated reads and cost) in exchange for no disruption to the sites that are connected and working now.
-- Open: whether the site-repo seo-* workflows disabled earlier today (Excel Error Finder, tenanthousingdisrepair; they submitted IndexNow) are switched back on. Asked of the owner; not changed.
+- Open: whether the site-repo seo-* workflows disabled earlier today (Excel Error Finder, tenanthousingdisrepair; they submitted IndexNow) are switched back on. Owner: "Turn them on"; all 24 re-enabled 2026-12-13 ~22:05 UTC.

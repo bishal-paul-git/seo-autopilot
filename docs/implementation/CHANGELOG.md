@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-13 (site-repo workflows re-enabled; configuration action)
+- Owner go: all 12 seo-* workflows re-enabled in each of bishal-paul-git/excel-error-finder and bishal-paul-git/tenanthousingdisrepair (GitHub Actions enable API); verified state `active` for 12 + 12. IndexNow submission from those workflows resumes on their next scheduled runs (not yet observed).
+
 ## 2026-12-13 (D75 separate track; documentation only)
 - D75 recorded: live system untouched except fixes; new agent system designed and built separately; per-site cutover by the owner. Live check (read-only SQL): priorities ×2 (latest 22:01 UTC) and search_snapshot ×1 completed in the last 6 hours. Nothing deployed or changed.
 
