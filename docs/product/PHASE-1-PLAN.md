@@ -1,6 +1,6 @@
 # Phase 1 plan: the system understands each site
 
-Status: **draft, waiting for the owner's decisions (section 5). Nothing in it is built yet.** Parent plan: [MASTER-PLAN.md](MASTER-PLAN.md), phase 1. Written 2026-12-13.
+Status: **superseded (D74) by [PLAN-TOPICS.md](PLAN-TOPICS.md). Kept for reference.** Parent plan: [MASTER-PLAN.md](MASTER-PLAN.md), phase 1. Written 2026-12-13.
 
 ## 1. Goal
 At the end of phase 1, for each of your live sites, the system can answer three questions with evidence:

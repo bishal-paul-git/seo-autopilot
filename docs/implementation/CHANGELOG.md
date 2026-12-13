@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-13 (D74 planning approach; documentation only)
+- Owner decisions A/B/D recorded as D74; `docs/product/PLAN-TOPICS.md` started; `PHASE-1-PLAN.md` marked superseded.
+
 ## 2026-12-13 (phase 1 plan drafted; documentation only)
 - `docs/product/PHASE-1-PLAN.md`: goal, 5 workstreams, timing, gate, and 16 decisions for the owner. Nothing built; building waits for the owner's decisions.
 
