@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-13 (phase 0: Manchester 403; code change, not deployed)
+- Code: `src/hosted/scan.mjs` retries the crawl once at concurrency 1 after a pause (default 20 s, `retryDelayMs`) when the home page answers 403, 429, 503 or nothing. Test added to `test/discover.test.mjs`.
+- Evidence (read-only): jobs table shows Manchester scans failed 403 on 2026-12-11 and 2026-12-12 and passed before and after; GET of the home page with the scan user agent returned 200 from the container and through pg_net from the database host. Host: shared Apache/Passenger.
+- Checks: `npm test` 726/726 pass.
+- Deployment: none. The `scan` Edge Function is unchanged.
+
 ## 2026-12-13 (D72 phase 0 started; documentation and test only)
 - Test added: `test/modules.test.mjs` (module map: every path exists, every source file has one owner). Map: `docs/architecture/modules.json`.
 - Documentation: `docs/ARCHITECTURE.md` (one page: modules, state, missing parts). Moved 10 old plans from `docs/product/` and `docs/architecture/` to `docs/archive/`; links updated in STATUS, DECISIONS, docs/cloudflare/README.md and three code comments (`src/god/knowledge.mjs`, `src/analysis/exams.mjs`, `src/core/job-lifecycle.mjs`). "Reference only" banners on the archive, `SEO-PRODUCT-BUILD-BRIEF.md`, `docs/roadmap/README.md`, `START-HERE-PROMPT.md`, `docs/strategy.md`. MASTER-PLAN phase 0 wording updated (D72).

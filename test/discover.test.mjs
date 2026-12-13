@@ -81,6 +81,20 @@ test("scanSite builds a portal snapshot from the address alone (offline)", async
   await assert.rejects(scanSite({ id: "s2", name: "Down", url: "https://down.test/" }, { fetchImpl }), /could not read/);
 });
 
+test("scanSite retries once, slower, when a host's bot shield refuses the first crawl", async () => {
+  let homeHits = 0;
+  const fetchImpl = async (u, o = {}) => {
+    const url = String(u);
+    if (url === "https://shy.test/" && o.method !== "HEAD" && ++homeHits === 1) return new Response("blocked", { status: 403, headers: { "content-type": "text/html" } });
+    if (url === "https://shy.test/") return new Response(o.method === "HEAD" ? null : HOME, { status: 200, headers: { "content-type": "text/html" } });
+    return new Response("nope", { status: 404, headers: { "content-type": "text/html" } });
+  };
+  const r = await scanSite({ id: "s3", name: "Shy", url: "https://shy.test/" }, { fetchImpl, retryDelayMs: 1 });
+  assert.ok(r.snapshot.audit.pages >= 1);
+  const always403 = async () => new Response("blocked", { status: 403, headers: { "content-type": "text/html" } });
+  await assert.rejects(scanSite({ id: "s4", name: "Blocked", url: "https://blocked.test/" }, { fetchImpl: always403, retryDelayMs: 1 }), /HTTP 403/);
+});
+
 test("the scan Edge Function bundle copies every module scan.mjs needs", async () => {
   const { readFileSync } = await import("node:fs");
   const { FILES, importsOf } = await import("../cloud/portal/build-scan.mjs");
