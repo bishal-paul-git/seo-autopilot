@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-13 (phase 1 plan drafted; documentation only)
+- `docs/product/PHASE-1-PLAN.md`: goal, 5 workstreams, timing, gate, and 16 decisions for the owner. Nothing built; building waits for the owner's decisions.
+
 ## 2026-12-13 (phase 0: Manchester 403; code change, not deployed)
 - Code: `src/hosted/scan.mjs` retries the crawl once at concurrency 1 after a pause (default 20 s, `retryDelayMs`) when the home page answers 403, 429, 503 or nothing. Test added to `test/discover.test.mjs`.
 - Evidence (read-only): jobs table shows Manchester scans failed 403 on 2026-12-11 and 2026-12-12 and passed before and after; GET of the home page with the scan user agent returned 200 from the container and through pg_net from the database host. Host: shared Apache/Passenger.
