@@ -1,5 +1,8 @@
 # Agent intelligence plan: how the SEO, AEO and GEO team learns, is checked and gets better
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Status: **proposal for discussion. Nothing in it is built yet.** Written 2026-11-12, after the first two live specialist runs on erudience.com.
 Owner decisions are in section 9. Nothing is built until they are answered.
 

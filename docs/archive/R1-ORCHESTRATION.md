@@ -1,5 +1,8 @@
 # Release 1 orchestration (SEO God per website)
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Status: **built and tested locally (in-memory and against the database gates on Postgres 16); not deployed; no agent
 has run on a real site through it.** Code: `src/god/`. Contracts it uses: [R1-CONTRACTS.md](R1-CONTRACTS.md).
 

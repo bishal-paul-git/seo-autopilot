@@ -1,5 +1,8 @@
 # SEO Autopilot — Cloudflare Execution Plan (owner direction, 2026-11-08)
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 ## Scope and decision
 SEO Autopilot ONLY. Do not build a shared execution platform or touch other projects.
 Keep existing portal on Hostinger, existing Supabase project `ymwwwhdlyjnqbxxhtcew`, and existing GitHub repo. Use Cloudflare Workers as the preferred cloud trigger/API execution layer; Cron for scheduling; Workflows only where necessary for durable multi-step tasks. Supabase is the source of truth for site state, jobs, approvals, organizational memory, leases, audit, cost and results. GitHub remains source control and release/build system, not the primary recurring production scheduler. No new paid service, VPS, migration, DNS change, production secret, deployment or merge without owner approval. Target $0 incremental Cloudflare execution cost until measured free-tier constraints require reconsideration.
@@ -11,7 +14,7 @@ Keep existing portal on Hostinger, existing Supabase project `ymwwwhdlyjnqbxxhtc
 - `cloud/connector/README.md` documents an existing Cloudflare Worker MCP hosted connector with OAuth/KV; **not deployed** per STATUS. Do not conflate read-only MCP connector with execution runtime.
 - No root `wrangler.toml` or `wrangler.jsonc` found on main; inspect nested `cloud/connector/wrangler.toml` and all branches.
 - `docs/implementation/DECISIONS.md` D13 explicitly states the full existing CLI **cannot run in Workers** because it spawns git, Go and Python and uses filesystem operations. This remains a critical compatibility constraint. Do not assert all SEO engine tasks can run in free Workers.
-- `docs/product/SEO-GOD-MASTER-SPEC.md` and roadmap not found on main; inspect PR #35 and active branches before declaring them missing.
+- `docs/archive/SEO-GOD-MASTER-SPEC.md` and roadmap not found on main; inspect PR #35 and active branches before declaring them missing.
 - Provider live calls mocked; existing site snapshot integration still needs live end-to-end validation.
 
 ## Responsibilities

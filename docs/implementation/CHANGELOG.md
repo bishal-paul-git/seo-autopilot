@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-13 (D72 phase 0 started; documentation and test only)
+- Test added: `test/modules.test.mjs` (module map: every path exists, every source file has one owner). Map: `docs/architecture/modules.json`.
+- Documentation: `docs/ARCHITECTURE.md` (one page: modules, state, missing parts). Moved 10 old plans from `docs/product/` and `docs/architecture/` to `docs/archive/`; links updated in STATUS, DECISIONS, docs/cloudflare/README.md and three code comments (`src/god/knowledge.mjs`, `src/analysis/exams.mjs`, `src/core/job-lifecycle.mjs`). "Reference only" banners on the archive, `SEO-PRODUCT-BUILD-BRIEF.md`, `docs/roadmap/README.md`, `START-HERE-PROMPT.md`, `docs/strategy.md`. MASTER-PLAN phase 0 wording updated (D72).
+- Checks: `npm test` 725/725 pass.
+- Read-only production check: 28 jobs waiting (10 awaiting approval, 18 escalated) listed for the owner's verdict; Manchester's last two scans failed with HTTP 403 from the scan function (the site answers 200 from this container). No production changes.
+
 ## 2026-12-12 (D70 plan rewrite; documentation only)
 - D71 amendment: removed Google OAuth and DataForSEO from the plan; added a plug-in slot for later tools; clarified the Worker stays on.
 - Documentation only: rewrote `docs/product/MASTER-PLAN.md` (D70): one product for owner, users and agencies; eight modules; autonomy levels; write routes; run policy and cost targets; phases 0-6 with gates; owner-only actions; end-to-end acceptance checks. Added D70 to DECISIONS and updated the STATUS snapshot line.

@@ -1,6 +1,6 @@
 # Cloudflare execution: architecture, setup and rollback (D30)
 
-Owner direction: [CLOUDFLARE-EXECUTION-PLAN-2026-11-08.md](../architecture/CLOUDFLARE-EXECUTION-PLAN-2026-11-08.md) (PR #42).
+Owner direction: [CLOUDFLARE-EXECUTION-PLAN-2026-11-08.md](../archive/CLOUDFLARE-EXECUTION-PLAN-2026-11-08.md) (PR #42).
 Decision: D30 in [DECISIONS.md](../implementation/DECISIONS.md).
 Where every job runs: [runtime-matrix.md](runtime-matrix.md). Free-tier usage: [usage-estimate.md](usage-estimate.md).
 

@@ -182,7 +182,7 @@ Planned allowance: about 20 specialist jobs per site per month on the base plan.
 
 ## 5. Technical layout
 
-| Piece | Runs on | Folder after phase 0 |
+| Piece | Runs on | Target folder (moved when the module is rebuilt, D72) |
 |---|---|---|
 | Engine: hourly clock, Watch, Brain, job queue, Ship | Cloudflare Worker + Queues (long jobs in Workflows) | `engine/` |
 | Shared logic: audits, analysis, scoring, risk rules (pure, tested) | Used by the engine and the CLI | `core/` (today `src/analysis`, `src/audit`) |
@@ -234,9 +234,9 @@ Each phase ends with a gate: a check that must pass before the next phase starts
 
 ### Phase 0: clean foundation (1 week)
 - **Repository:**
-  - move code into the section 5 layout with the tests kept green;
+  - map every file to its module (`docs/architecture/modules.json`, enforced by a test); folders move to the section 5 layout when each module is rebuilt in its phase, so the live Worker is never broken by a move-only change;
   - move old plans to `docs/archive/`;
-  - write one architecture page.
+  - write one architecture page (`docs/ARCHITECTURE.md`).
 - **Operations:**
   - clear the 27 stuck jobs (I propose a verdict per job, you approve the list);
   - turn off the `seo-*` GitHub workflows in your site repositories (Manchester's own AI key goes too).
@@ -338,9 +338,9 @@ The product is "fully working" when these five end-to-end checks pass on product
 | Plan | What to keep from it |
 |---|---|
 | `SEO-PRODUCT-BUILD-BRIEF.md` | The loop (connect → evidence → prioritise → approve → apply → measure); rules against mock data |
-| `docs/product/DECISION-QA-REGISTER.md`, `SEO-GOD-MASTER-SPEC.md` | Your answers on agency-only approval, client view, private memory per site, SEO God never buying tools |
+| `docs/archive/DECISION-QA-REGISTER.md`, `SEO-GOD-MASTER-SPEC.md` | Your answers on agency-only approval, client view, private memory per site, SEO God never buying tools |
 | `docs/product/R1-*.md`, `IMPLEMENTATION-ROADMAP.md` | Data contracts and job lifecycle already built |
-| `docs/product/AGENT-INTELLIGENCE-PLAN.md`, `SYSTEM-READINESS-PLAN.md`, `KNOWLEDGE-REVIEW-2026-11.md` | Exams, sourced knowledge, learning from outcomes |
+| `docs/archive/AGENT-INTELLIGENCE-PLAN.md`, `SYSTEM-READINESS-PLAN.md`, `KNOWLEDGE-REVIEW-2026-11.md` | Exams, sourced knowledge, learning from outcomes |
 | `docs/roadmap/01–14`, `docs/strategy.md`, `docs/launch/` | WordPress connector design (06), free data sources (14), vertical packs (12), launch posts |
 | `docs/architecture/`, `docs/cloudflare/` | Cloudflare setup, rollback steps and free-tier numbers |
 | `docs/pilot/` | Draft terms and privacy notice |

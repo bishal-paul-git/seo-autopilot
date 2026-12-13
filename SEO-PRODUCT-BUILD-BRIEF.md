@@ -1,4 +1,7 @@
 # SEO Autopilot — product build brief for Claude Code
+
+> **Reference only (D72, 2026-12-13).** The plan of record is [docs/product/MASTER-PLAN.md](docs/product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
 Written: 2026-10-16 UTC / 2026-10-17 Asia/Dhaka.
 Status: planning handoff, not implementation or deployment evidence.
 

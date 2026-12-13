@@ -1,5 +1,8 @@
 # Release 1 shared contracts
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Status: **built and tested locally; not applied to any database.** Migration
 `cloud/portal/supabase/migrations/20261108000000_r1_contracts.sql`, engine mirror `src/core/job-lifecycle.mjs`.
 Implements roadmap §2 (shared contracts) for the items the database must guarantee. Owner decisions honoured: Q27/Q30

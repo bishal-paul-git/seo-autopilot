@@ -1,5 +1,8 @@
 # System readiness plan: sort out, upgrade, prepare the full system
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Status: **proposal, nothing in it is built yet.** Written 2026-11-12. It covers everything from today's pilot on erudience.com to a system an agency can run for many clients. The agent-quality part is described in detail in [AGENT-INTELLIGENCE-PLAN.md](AGENT-INTELLIGENCE-PLAN.md). This file puts it in order with everything else.
 
 How to read it: each phase says **what I do**, **what you do and where**, **how you check it**, and **what it costs**. A phase starts only when you say go. Each phase is one pull request, with tests, and is deployed to the pilot only.

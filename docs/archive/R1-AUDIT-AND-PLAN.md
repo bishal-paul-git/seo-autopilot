@@ -1,5 +1,8 @@
 # Release 1 audit, gap matrix and plan
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Date: 2026-11-08. Branch `claude/r1-audit-plan` (stacked on PR #34 → #33; PR #35's product docs merged in).
 Requirements: [SEO-GOD-MASTER-SPEC.md](SEO-GOD-MASTER-SPEC.md), [DECISION-QA-REGISTER.md](DECISION-QA-REGISTER.md),
 [IMPLEMENTATION-ROADMAP.md](IMPLEMENTATION-ROADMAP.md). This document changes nothing in production.

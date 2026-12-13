@@ -1,4 +1,4 @@
-// The playbooks and skills each agent reads (Phase 1 of docs/product/SYSTEM-READINESS-PLAN.md). Every agent's
+// The playbooks and skills each agent reads (Phase 1 of docs/archive/SYSTEM-READINESS-PLAN.md). Every agent's
 // "Read first" section names its playbooks (knowledge/*.md); its skills are named anywhere in the file as
 // seo-autopilot/skills/<name>/SKILL.md. The hosted runner sends exactly those files with the agent's instructions, so
 // the agent follows the methods we wrote instead of its general knowledge. Our own files: trusted reference material,

@@ -1,5 +1,8 @@
 # Knowledge review, November 2026 (leads, not yet verified)
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Status: **leads only.** Phase 5 of `SYSTEM-READINESS-PLAN.md` (D49). Research on 2026-11-12 could not open the official documentation hosts from the build environment (Google Search Central and Help, the rater guidelines PDF, Bing, schema.org, Wikidata, IndexNow, OpenAI, Perplexity; the environment's network does not allow them, and the owner kept it that way). The candidate pages below were found by web search and their one-line descriptions come from search summaries, **not from reading the pages**. Nothing here goes into a playbook until the page has been opened and read. Lines marked (W) need the most care.
 
 Done so far: `knowledge/ai-search-visibility.md` v2 (two sources actually opened: Anthropic's crawler documentation and the llms.txt proposal; every claim labelled documented / observed / hypothesis).

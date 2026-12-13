@@ -1,4 +1,4 @@
-// The Release 1 job lifecycle (docs/product/R1-CONTRACTS.md), for engine code that plans or runs jobs before they reach
+// The Release 1 job lifecycle (docs/archive/R1-CONTRACTS.md), for engine code that plans or runs jobs before they reach
 // the database. The database enforces the same rules in private.move_job (migration 20261108000000_r1_contracts.sql);
 // test/job-lifecycle.test.mjs checks both tables list the same moves. Pure: no I/O.
 

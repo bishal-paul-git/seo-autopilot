@@ -1,4 +1,7 @@
 # SEO Autopilot — Product Discovery Questions & Owner Answers
+
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
 Date: 2026-11-08. Purpose: durable reminder for owner, Claude, reviewers and future sessions.
 These are **decision records**, not implementation evidence. Questions are normalized/paraphrased from progressive planning discussions; answers preserve the owner's decisions. Later corrections supersede earlier choices.
 

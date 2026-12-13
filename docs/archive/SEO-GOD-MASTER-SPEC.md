@@ -1,4 +1,7 @@
 # SEO Autopilot — SEO God Master Product & Architecture Specification
+
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
 Status: APPROVED REQUIREMENTS / IMPLEMENTATION NOT VERIFIED
 Date: 2026-11-08
 Owner: Product owner; execution by Claude Code and development team

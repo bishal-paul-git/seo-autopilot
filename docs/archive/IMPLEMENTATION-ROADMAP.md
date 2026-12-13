@@ -1,4 +1,7 @@
 # SEO Autopilot — Claude Implementation Roadmap and Audit Checklist
+
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
 Status: PLANNED. This document authorizes NO production changes.
 Companion docs: SEO-GOD-MASTER-SPEC.md and DECISION-QA-REGISTER.md.
 
