@@ -1156,3 +1156,9 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - A site moves to the new system only by a per-site cutover the owner agrees to; until then the live system keeps serving it.
 - Tradeoff: two systems for a while (some duplicated reads and cost) in exchange for no disruption to the sites that are connected and working now.
 - Open: whether the site-repo seo-* workflows disabled earlier today (Excel Error Finder, tenanthousingdisrepair; they submitted IndexNow) are switched back on. Owner: "Turn them on"; all 24 re-enabled 2026-12-13 ~22:05 UTC.
+
+## D76 (2026-12-14): Erudience family look, proposed as three variants; nothing applied yet
+- Brief: `docs/ERUDIENCE-VISUAL-ALIGNMENT.md` on branch `design/erudience-family-review-20261215` (bcd8e2b). Owner direction: Erudience is the master brand; products look related, not identical; preserve structure and behaviour; choose a variant before anything is applied.
+- Proposal in `docs/design/erudience-alignment/`: A Evolution (Night + deeper Emerald), B Family (Paper, Forest, Ink, Mint, paper grain), C Signal (own teal on graphite, data grid, Emerald for endorsement and "good"). Only token values, texture and a "by Erudience" endorsement change; layout, routes, copy and features do not. Front page: keep the D59 landing, add the real Overview (example data), a "Ways to use it" row (hosted, own GitHub, CLI, MCP) and the endorsement.
+- Finding: today's accent #0f9d74 gives button text 3.4:1 (below WCAG AA); all variants pass AA.
+- Recommendation: C, with B's endorsement treatment. Waiting for the owner's choice. Applying it is one-file token work in `cloud/portal/app/index.html`; deploying stays a separate owner-approved step (D75).

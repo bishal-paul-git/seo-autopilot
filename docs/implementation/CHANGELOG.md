@@ -2,6 +2,10 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D76 Erudience visual variants; design proposal only, not applied or deployed)
+- Added `docs/design/erudience-alignment/`: `README.md` (baseline, token and contrast tables, front-page proposal, route map, impact, recommendation), `variants.css` (A/B/C as token overrides), `capture.mjs` (renders the real portal against a local stand-in with example data), `previews/` (16 PNGs; full-length front pages are local only, ignored in `.gitignore`).
+- Check: `node docs/design/erudience-alignment/capture.mjs` → no page errors. Review page published privately as a claude.ai artifact for the owner's choice. No change to `cloud/portal/app/index.html`, no build, no deploy.
+
 ## 2026-12-13 (site-repo workflows re-enabled; configuration action)
 - Owner go: all 12 seo-* workflows re-enabled in each of bishal-paul-git/excel-error-finder and bishal-paul-git/tenanthousingdisrepair (GitHub Actions enable API); verified state `active` for 12 + 12. IndexNow submission from those workflows resumes on their next scheduled runs (not yet observed).
 
