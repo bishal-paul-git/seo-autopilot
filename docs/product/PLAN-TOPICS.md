@@ -101,12 +101,23 @@ Access this needs (the owner creates it; I never see or ask for the value): a fi
 
 Two systems on one site: until cutover the live system's `seo-*` workflows keep running. The new system skips a page that has an open `seo/*` pull request, and the old system's own merging stays as it is today. The new system starts in report-only mode on erudience.com.
 
-Not chosen, and why:
-- An edge layer (Cloudflare in front of the site): erudience.com is served by Hostinger's CDN, so this needs a DNS move. Infrastructure: later, if ever.
-- Editing the published files on Hostinger: the next build overwrites them.
-- Reusing the live system's `seo-implement` and `seo-automerge`: mixes the two systems (D75).
+Correction (2026-12-14, checked through the Hostinger and Cloudflare APIs): erudience.com's DNS is already on Cloudflare (owner's account, Free plan); every record is "DNS only", so Cloudflare does not sit in front of the site yet. An edge route needs **no DNS move**, only the proxy switched on for `erudience.com` and `www`. Hostinger builds the site from GitHub `main` automatically (Git auto-deploy, Vite, Node 22; last build 4d168e9, 2026-12-14 19:43 UTC).
+
+The owner asked (2026-12-14): "Is GitHub mandatory? It should not be through GitHub it can be from hostinger and what claudeflare can we host website there and do we need GitHub to something?" Options:
+
+| | Route | Needs GitHub for our writes? | Speed and undo | Problems |
+|---|---|---|---|---|
+| A | Pull request on the content JSON (the draft above) | yes: a key for that one repository | live in a few minutes after Hostinger's build; undo = revert | needs a GitHub key; Lovable edits can collide; works only for sites whose code is on GitHub |
+| B | Cloudflare edge: a Worker rewrites title, description, h1, FAQ and schema in the HTML as it is served; changes live in our database | no | live in seconds; undo = delete the row | the site's own React code sets the page title again in the browser (`src/hooks/useDocumentTitle.ts`), so Google's rendered page could show the old title unless the Worker also overrides that; the site's code keeps the old text, so the two can drift; switching the proxy on is an infrastructure change (SSL mode, double caching with Hostinger's CDN) |
+| C | SEO text in a database table that the site reads at build time; the system writes the row and asks Hostinger to rebuild | no (one change to the site's code, once) | live after the rebuild (minutes); undo = restore the row and rebuild | one-time code change to the site; a rebuild per batch; needs a Hostinger API key; the build depends on the database being reachable |
+| D | Write files on Hostinger directly (file upload or build from an archive) | no | minutes | the next GitHub build overwrites them, unless GitHub auto-deploy is switched off, which breaks Lovable and the normal workflow |
+| E | Move the site's hosting to Cloudflare | still builds from GitHub | same as today | a migration for no SEO gain on its own |
+
+GitHub is not required by the new system itself. It is required today only because the site's code lives there and Hostinger builds from it; any route that writes elsewhere must survive the next build.
+
+Not chosen in the first draft, and why (kept for the record): reusing the live system's `seo-implement` and `seo-automerge` mixes the two systems (D75). The first draft also said an edge layer "needs a DNS move"; that was wrong (see the correction above).
 
 Questions for the owner:
-1. Is this route agreed (GitHub pull request, merged by the system after every check)?
+1. Which route: A (GitHub), B (Cloudflare edge), C (database read at build time), or a mix?
 2. Are pages written in code report only for now?
-3. Will you create the token above when the build reaches that step?
+3. Whichever route is chosen needs one key the owner creates (GitHub for A, Cloudflare proxy switch for B, Hostinger API key for C).
