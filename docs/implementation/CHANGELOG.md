@@ -2,6 +2,10 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (planning: topic 1 draft; MASTER-PLAN decisions 6 and 7 aligned with D74; documentation only)
+- `docs/product/PLAN-TOPICS.md`: topic 1 (the work) drafted as a 13-row table with a proposed treatment per job and three questions for the owner. Not agreed; nothing built.
+- `docs/product/MASTER-PLAN.md`: decision 7 (Managed Agents) and decision 6 (no per-change approval as the target) now match D74.
+
 ## 2026-12-14 (D77 front page and portal deployed to seo.erudience.com; code change and deployment)
 - **Code:** hero screenshot and "by Erudience" in the top bar (`cloud/portal/app/index.html`, `cloud/portal/app/overview-example.jpg`, `cloud/portal/build.mjs` copies `ASSETS`); `test/portal-landing.test.mjs` allows only local images and checks they are copied. Commit be1f9d9.
 - **Checks:** `npm test` 726/726; local build rendered at 1280 and 390 px, light and dark: image loads, no sideways scroll, no page errors.
