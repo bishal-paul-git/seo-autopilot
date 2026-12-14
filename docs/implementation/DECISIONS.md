@@ -1172,3 +1172,8 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Update (2026-12-14, owner: "I needed this front page" with the proposal screenshot): the hero now shows the Overview screen with example data (`cloud/portal/app/overview-example.jpg`, captioned "Example data"; `build.mjs` copies it next to `index.html`) and the top bar carries "by Erudience". This supersedes D59's "no images" for this one local image; the landing test allows images only from the portal's own folder.
 - Deployed 2026-12-14 ~19:50 UTC on the owner's go ("Yes, deploy it to seo.erudience.com"); see CHANGELOG.
 
+## D78 (2026-12-14): topic 1 agreed, the job list
+- Owner: "the table is fine, go with it". The 13-row table in `docs/product/PLAN-TOPICS.md` topic 1 is the job list: titles/descriptions, technical fixes, structured data, internal links, indexing submissions and AI-search readiness are Auto; speed fixes and article refreshes are Auto + notice; new articles and local listings are Later; outreach, destructive or site-wide changes and pricing/legal/medical/financial/testimonial text are Never.
+- No extra off-limits pages or weekly jobs were named; the Never rows are the off-limits list until the owner adds to it.
+- Next: topic 2 (how one job runs with agents), drafted the same day.
+

@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D78 topic 1 agreed; topic 2 drafted; documentation only)
+- `docs/product/PLAN-TOPICS.md`: topic 1 marked agreed (D78); topic 2 (how one job runs with agents) drafted in 7 steps with two questions for the owner. Nothing built.
+
 ## 2026-12-14 (planning: topic 1 draft; MASTER-PLAN decisions 6 and 7 aligned with D74; documentation only)
 - `docs/product/PLAN-TOPICS.md`: topic 1 (the work) drafted as a 13-row table with a proposed treatment per job and three questions for the owner. Not agreed; nothing built.
 - `docs/product/MASTER-PLAN.md`: decision 7 (Managed Agents) and decision 6 (no per-change approval as the target) now match D74.
