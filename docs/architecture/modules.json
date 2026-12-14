@@ -164,7 +164,27 @@
     "src/dashboard": "surfaces",
     "src/ui": "surfaces",
     "site": "surfaces",
-    "scripts/build-site.mjs": "surfaces"
+    "scripts/build-site.mjs": "surfaces",
+
+    "src/autopilot/catalogue.mjs": "brain",
+    "src/autopilot/settings.mjs": "brain",
+    "src/autopilot/limits.mjs": "brain",
+    "src/autopilot/planner.mjs": "brain",
+    "src/autopilot/brief.mjs": "team",
+    "src/autopilot/result.mjs": "team",
+    "src/autopilot/gates.mjs": "ship",
+    "src/autopilot/verify.mjs": "ship",
+    "src/autopilot/runner.mjs": "ship",
+    "src/autopilot/index.mjs": "platform",
+    "src/autopilot/README.md": "platform",
+    "cloud/autopilot/src/agent-config.mjs": "team",
+    "cloud/autopilot/src/managed-agent.mjs": "team",
+    "cloud/autopilot/src/review.mjs": "ship",
+    "cloud/autopilot/supabase": "platform",
+    "cloud/autopilot/test": "platform",
+    "cloud/autopilot/package.json": "platform",
+    "cloud/autopilot/package-lock.json": "platform",
+    "cloud/autopilot/README.md": "platform"
   },
   "accounts_note": "Accounts has no separate code folder yet: its tables and permission functions (orgs, members, sites, invites, share links) live in cloud/portal/supabase/migrations, owned by platform. Phase 3 gives it its own folder."
 }

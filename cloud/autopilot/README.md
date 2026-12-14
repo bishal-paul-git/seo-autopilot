@@ -1,0 +1,21 @@
+# cloud/autopilot: adapters and storage for the agent-based system
+
+This folder holds the parts of the new system (D74, D75) that need the network or a dependency. The core logic is in `src/autopilot/`. Nothing here is deployed, set up or applied yet.
+
+| Path | What it is | State |
+|---|---|---|
+| `src/agent-config.mjs` | The one Managed Agent (`claude-opus-5-5`). Built-in shell, file and web tools are all off. It has three custom tools that this system answers: `read_page` (own site only), `search_site_data` and `submit_change` (the fixed hand-back). It has no publish tool. The environment allows no outbound hosts. | written, not created |
+| `src/managed-agent.mjs` | `agent.run(brief, caps)`: runs one session per job. The money cap is the platform's session budget (US$0.50 by default = `"50"` cents). The time cap is a timer that sends `user.interrupt` (20 minutes by default). Async tools are on. Calls the platform holds for approval are denied, because nobody watches the run. Cost is read from `list_cost`. Sessions are kept for audit and never archived or deleted. | tested with a fake client |
+| `src/review.mjs` | The second, cheaper model (`claude-sonnet-5-5`) returns a fixed JSON verdict through structured outputs, with server-side refusal fallbacks on (`fallbacks: "default"`). Only a clear `pass` passes. A refusal, an error or bad JSON counts as a fail. | tested with a fake client |
+| `supabase/0001_autopilot_schema.sql` | Its own `autopilot` schema with three tables: settings (global and per site, with a nullable daily AI amount), jobs (including the before state kept for undo) and notices. It also adds a `ledger_today` view, `autopilot_set_ai_budget(site, amount or null)` and `autopilot_set_stop(on, reason)`, both for platform admins only. RLS is on with no policies. | checked on local Postgres 16; not applied |
+| `test/` | Adapter tests: `npm test` in this folder, after `npm install`. | 4 pass |
+
+## To make it live (each step needs the owner's go)
+
+1. Apply `supabase/0001_autopilot_schema.sql` to the Supabase project. It adds a schema and alters nothing that already exists.
+2. Create the environment and the agent once from `ENVIRONMENT` and `AGENT`, either with `ant apply` or with a one-off script, and store their ids. This needs an Anthropic API key held as a Worker secret, never in the repository.
+3. Decide topic 4: how changes reach erudience.com. Until then there is no `applier`, so every job ends as `proposed`.
+4. Answer topic 3 question 2: where notices go. Until then they are only stored in `autopilot.notices`.
+5. Set erudience.com to `report-only` and run the first real jobs. Measure the cost per job before switching to `auto`.
+
+Costs are unknown until real sessions run. Managed Agents bills session runtime (US$0.08 an hour of running time) on top of tokens, and every session is capped by its budget.

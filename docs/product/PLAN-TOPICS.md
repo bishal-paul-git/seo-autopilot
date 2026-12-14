@@ -10,7 +10,7 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 |---|---|---|
 | 1 | The work: which SEO jobs the system does, and how each is treated (automatic, automatic with notice, never, later) | **agreed 2026-12-14** (D78) |
 | 2 | How one job runs with agents: what the agent gets, which tools, what it hands back, how it is checked | **agreed 2026-12-14** (D79) |
-| 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | draft proposed 2026-12-14, waiting for the owner |
+| 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices destination still open |
 | 4 | Erudience: how changes reach erudience.com | not started |
 | 5 | Results: how each change is measured and how you hear about it | not started |
 | 6 | Users and agencies: what they connect, see and control | not started |
@@ -54,12 +54,13 @@ What already exists and is reused: the planner's data (`src/hosted`, the Worker)
 
 ## Topic 3: safety without approvals
 
-**Draft proposal (2026-12-14), not agreed yet.** No person approves each change, so these rules do the job a person would.
+**Agreed 2026-12-14 (D80)**, with one change. The owner said: "No 5$ setup for now , just have the system in the system to add the amount and prepare the full system now first and properly structure whatever we have now". So the daily AI amount is a per-site setting the owner fills in, with no preset value. While it is empty there is no daily money cap. The other limits still apply: the per-job cap of US$0.50 and the limit on jobs per day. With the defaults, the most a site can spend in a day is 10 jobs × US$0.50 = US$5. Lowering the number of jobs per day lowers that ceiling. Built in `src/autopilot/` and `cloud/autopilot/`; see [SYSTEM-MAP.md](SYSTEM-MAP.md). No person approves each change, so these rules do the job a person would.
 
 1. **Only agreed work.** The system can only run jobs from the topic 1 table. Never rows have no code path at all; they are not just switched off.
 2. **Daily limits per site** (starting values, adjustable per site):
    - at most 10 changes a day, and at most 3 to the same page in a week;
-   - at most US$5 of AI a day per site; at the cap, jobs wait for the next day;
+   - at most 10 jobs started a day per site, failed ones included (added when the amount became optional: it bounds spend);
+   - a daily AI amount per site, **entered by the owner, no preset value**; when set, a job starts only if its cap still fits, otherwise it waits for the next day;
    - Auto + notice jobs: at most 3 a day.
 3. **Gates before a change goes live** (topic 2, step 5): code checks first, then a second model. One failure drops the change.
 4. **Live check after.** The system reads the page back within minutes: it loads (status 200), it is still indexable, the change is there, nothing else on the page changed. Anything wrong: automatic undo, and you get a message.
@@ -70,7 +71,7 @@ What already exists and is reused: the planner's data (`src/hosted`, the Worker)
    - A site can be set to "report only" at any time.
 7. **Everything can be undone.** Every change is stored with its before state; nothing is applied that cannot be put back exactly.
 
-Questions for you:
-1. Are the starting limits right (10 changes and US$5 a day per site)?
-2. Where should the "something was undone" and "site paused" messages reach you: email, or something else?
+Settled: the starting limits (10 changes a day, 3 per page a week, 3 Auto + notice jobs a day, 10 jobs a day, 3 failures pause the site) are the defaults; each is a setting per site. Every site starts **off**.
+
+Still open: where should the "something was undone" and "site paused" messages reach you: email, or something else? Until this is answered, notices are stored in the system's notice list only.
 

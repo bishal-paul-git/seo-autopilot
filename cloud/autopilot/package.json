@@ -1,0 +1,12 @@
+{
+  "name": "seo-autopilot-agents",
+  "private": true,
+  "type": "module",
+  "description": "The agent-based system (D74/D75): Claude Managed Agents adapter, second-model review and the autopilot schema. Separate from the dependency-free core and from the live seo-god Worker.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0"
+  }
+}

@@ -1,0 +1,10 @@
+// The new, agent-based system (D74, D75): built beside the live one, sharing only pure helpers. See README.md here.
+export { JOBS, TREATMENTS, FIELD_LIMITS, jobType, runnable, isRunnable, needsNotice } from "./catalogue.mjs";
+export { DEFAULTS, MODES, validateSettings, resolveSettings, worstCaseDailyUsd } from "./settings.mjs";
+export { emptyLedger, canStartJob, allowedPages, shouldPause } from "./limits.mjs";
+export { pickJobs } from "./planner.mjs";
+export { buildBrief, briefText } from "./brief.mjs";
+export { RESULT_SCHEMA, parseResult } from "./result.mjs";
+export { codeChecks } from "./gates.mjs";
+export { liveCheck, watchVerdict } from "./verify.mjs";
+export { runJob, addToLedger } from "./runner.mjs";

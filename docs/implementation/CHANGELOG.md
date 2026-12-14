@@ -2,6 +2,16 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D80 topic 3 agreed; new agent-based system built offline; code change, not deployed)
+- **Code (new, beside the live system):** `src/autopilot/` (catalogue, settings, limits, planner, brief, result, gates, verify, runner, index, README) and `cloud/autopilot/` (`src/agent-config.mjs`, `src/managed-agent.mjs`, `src/review.mjs`, `supabase/0001_autopilot_schema.sql`, `supabase/check-local.sql`, tests, README, `package.json` pinning `@anthropic-ai/sdk` 1.21.0). The daily AI amount has no preset value (D80).
+- **Structure:** every new path is in `docs/architecture/modules.json`. Added `docs/product/SYSTEM-MAP.md`, the start page for both systems. `docs/product/PLAN-TOPICS.md` topic 3 is marked agreed with the change.
+- **Checks:**
+  - `npm test`: 740/740 pass, including the new `test/autopilot.test.mjs` (14 tests).
+  - `cd cloud/autopilot && npm install && npm test`: 4/4 pass, run against a fake client with the SDK's method shapes, which were checked in the installed SDK typings.
+  - `0001_autopilot_schema.sql` on local Postgres 16, with stubs for `public.sites`, `auth` and `private.is_platform_admin`: it applies cleanly. Setting and clearing the amount works; a non-admin is refused; a negative amount is refused by the check constraint; the stop switch and the `ledger_today` view give the expected rows.
+  - **Not run:** any real Managed Agents session or real review call (no key used, no spend), and the schema on Supabase.
+- **Deployment:** none. The live Worker, tables, functions and portal are unchanged.
+
 ## 2026-12-14 (D79 topic 2 agreed; topic 3 drafted; documentation only)
 - `docs/product/PLAN-TOPICS.md`: topic 2 agreed with the US$0.50 / 20-minute job cap (D79); topic 3 (safety without approvals) drafted with starting limits and two questions. Nothing built.
 
