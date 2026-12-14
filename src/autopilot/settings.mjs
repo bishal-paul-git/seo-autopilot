@@ -2,6 +2,8 @@
 // enters; the daily AI amount has no preset value (owner, 2026-12-14: "No 5$ setup for now , just have the system in the
 // system to add the amount"). Defaults are safe: a site starts "off", nothing runs until the owner switches it on.
 
+import { validEmail } from "./notices.mjs";
+
 export const MODES = ["off", "report-only", "auto"];
 
 export const DEFAULTS = Object.freeze({
@@ -16,7 +18,7 @@ export const DEFAULTS = Object.freeze({
   failuresToPause: 3,        // failed or undone changes in one day that pause the site.
   watchDays: 28,             // how long a change is watched after it goes live.
   disabledJobs: [],          // job types switched off for this site.
-  notify: null,              // where notices go. null = kept in the system's notice list only (topic 3 question 2 is open).
+  notify: null,              // where notices go: { channel: "email", to } (D81). null = kept in the notice list only.
 });
 
 const num = (v, { min = 0, max = Infinity, int = false } = {}) =>
@@ -34,8 +36,8 @@ export function validateSettings(s = {}) {
   for (const k of ["jobsPerDay", "changesPerDay", "perPagePerWeek", "noticeJobsPerDay", "failuresToPause", "watchDays"])
     if (k in s && !num(s[k], { min: 0, max: 1000, int: true })) out.push(`${k} must be a whole number from 0 to 1000`);
   if ("disabledJobs" in s && !(Array.isArray(s.disabledJobs) && s.disabledJobs.every((x) => typeof x === "string"))) out.push("disabledJobs must be a list of job ids");
-  if ("notify" in s && s.notify !== null && !(s.notify && typeof s.notify === "object" && typeof s.notify.channel === "string"))
-    out.push("notify must be empty or { channel, to }");
+  if ("notify" in s && s.notify !== null && !(s.notify && typeof s.notify === "object" && s.notify.channel === "email" && validEmail(s.notify.to)))
+    out.push('notify must be empty or { channel: "email", to: an email address }');
   if ("paused" in s && typeof s.paused !== "boolean") out.push("paused must be true or false");
   return out;
 }

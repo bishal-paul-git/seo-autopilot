@@ -25,7 +25,7 @@ create table autopilot.settings (
   failures_to_pause int check (failures_to_pause is null or failures_to_pause between 0 and 1000),
   watch_days int check (watch_days is null or watch_days between 0 and 1000),
   disabled_jobs text[] not null default '{}',
-  notify jsonb check (notify is null or jsonb_typeof(notify->'channel') = 'string'),
+  notify jsonb check (notify is null or (notify->>'channel' = 'email' and notify->>'to' ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')),
   paused boolean not null default false,
   paused_reason text,
   updated_at timestamptz not null default now(),
@@ -55,7 +55,8 @@ create table autopilot.jobs (
 );
 create index jobs_site_day on autopilot.jobs (site_id, started_at desc);
 
--- What happened and needs telling (undo, pause, Auto + notice changes). Delivery channel: topic 3 question 2 (open).
+-- What happened and needs telling (undo, pause, Auto + notice changes). Delivered by email (D81, src/autopilot/notices.mjs);
+-- delivered_at is set only after the send succeeds.
 create table autopilot.notices (
   id uuid primary key default gen_random_uuid(),
   site_id uuid references public.sites (id) on delete cascade,

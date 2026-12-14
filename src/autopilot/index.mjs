@@ -8,3 +8,4 @@ export { RESULT_SCHEMA, parseResult } from "./result.mjs";
 export { codeChecks } from "./gates.mjs";
 export { liveCheck, watchVerdict } from "./verify.mjs";
 export { runJob, addToLedger } from "./runner.mjs";
+export { URGENT, BATCHED, validEmail, recipient, emailsFor, compose } from "./notices.mjs";

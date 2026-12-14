@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D81 notices by email; D82 topic 4 drafted; code change, not deployed)
+- **Code:** new `src/autopilot/notices.mjs` (which notices are emailed, one email per urgent notice, one batched email for Auto + notice changes, HTML escaped); `settings.mjs` now accepts `notify` only as `{ channel: "email", to: <address> }`; `cloud/autopilot/supabase/0001_autopilot_schema.sql` check constraint to match; `src/autopilot/index.mjs` exports; `docs/architecture/modules.json` entry; 2 tests in `test/autopilot.test.mjs`.
+- **Documentation:** `docs/product/PLAN-TOPICS.md` topic 3 notices settled, topic 4 drafted with three questions; `docs/product/SYSTEM-MAP.md`; D81, D82.
+- **Checks:** `npm test` 742/742 pass. Schema re-run on local Postgres 16 with `check-local.sql` (expected final "not allowed"), then an email `notify` value accepted and an `sms` value refused by the check constraint. Erudience facts read from the local clone of `erudience-flow-engine` (1ac5a3c), the live response header and the `public.sites` row (read-only query).
+- **Deployment:** none.
+
 ## 2026-12-14 (D80 topic 3 agreed; new agent-based system built offline; code change, not deployed)
 - **Code (new, beside the live system):** `src/autopilot/` (catalogue, settings, limits, planner, brief, result, gates, verify, runner, index, README) and `cloud/autopilot/` (`src/agent-config.mjs`, `src/managed-agent.mjs`, `src/review.mjs`, `supabase/0001_autopilot_schema.sql`, `supabase/check-local.sql`, tests, README, `package.json` pinning `@anthropic-ai/sdk` 1.21.0). The daily AI amount has no preset value (D80).
 - **Structure:** every new path is in `docs/architecture/modules.json`. Added `docs/product/SYSTEM-MAP.md`, the start page for both systems. `docs/product/PLAN-TOPICS.md` topic 3 is marked agreed with the change.

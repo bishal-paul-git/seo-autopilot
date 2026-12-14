@@ -1191,3 +1191,15 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - "Properly structure" was done with the existing module map (D72): every new file has an owner in `docs/architecture/modules.json`. `docs/product/SYSTEM-MAP.md` is the start page that lists both systems and their state. No live code was moved.
 - Open: where notices go (topic 3 question 2). Until it is answered they are stored in `autopilot.notices` only.
 - Tradeoff: building ahead of topics 4 to 7 means the applier, the reports and the portal screens are still missing, and some built parts may change when those topics are agreed. What is built is the part the agreed topics fully define.
+
+## D81 (2026-12-14): notices go by email
+- Owner: "email for notices".
+- Undone changes, job errors, a paused site and the stop switch send one email each, the same day. The day's Auto + notice changes go together in one email. The address is the `notify` setting (`{ channel: "email", to }`, validated in code and by a check constraint); it is stored in the database, never committed. Empty = notice list only. A notice is marked delivered only after a successful send.
+- Built: `src/autopilot/notices.mjs` (pure: who gets what, email text with HTML escaping). Sending reuses the SMTP approach of the live `notify` function; the sender itself is not built yet, and whether the project's SMTP secrets are set is not checked.
+- Tradeoff: one email per urgent event can be noisy on a bad day, but the brake pauses a site after 3 failures, which bounds it.
+
+## D82 (2026-12-14): topic 4 drafted: GitHub pull requests on erudience.com's content files (proposal)
+- Observed: erudience.com is `bishal-paul-git/erudience-flow-engine` (Vite + React), published by Hostinger on every push to `main`; 124 pages take their SEO text from `src/content/**/*.json`; the build validates content and numbers; Lovable also commits to `main`.
+- Proposal: the system commits only allowed fields of one page's JSON entry on `autopilot/<job>`, opens a pull request, waits for the repository's build check on that commit, merges it itself pinned to that commit, polls the live page up to 30 minutes, then runs the live checks; undo is a revert pull request. Code pages stay report only. Needs a fine-grained token for that one repository (owner creates it).
+- Not chosen: Cloudflare edge (needs a DNS move), editing Hostinger files (overwritten by the next build), reusing the live system's workflows (D75).
+- Status: waiting for the owner's answers in `docs/product/PLAN-TOPICS.md`. Nothing built for the route.

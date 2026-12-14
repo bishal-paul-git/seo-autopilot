@@ -18,8 +18,8 @@ Last updated 2026-12-14. This page lists what exists, where it lives and what st
 |---|---|---|---|---|
 | 1 The work (13 job types) | yes, D78 | `src/autopilot/catalogue.mjs` | yes | unit |
 | 2 How one job runs | yes, D79 ($0.50 and 20 minutes per job) | `planner`, `brief`, `result`, `gates`, `runner` in `src/autopilot/`; `cloud/autopilot/src/managed-agent.mjs`, `review.mjs` | yes | unit, with fake agent and fake API client |
-| 3 Safety without approvals | yes, with the daily AI amount as a setting and no preset value (D80). Notices destination still open. | `settings`, `limits`, `verify` in `src/autopilot/`; stop switch and amount functions in `cloud/autopilot/supabase/` | yes | unit; SQL on local Postgres |
-| 4 How changes reach erudience.com | not started | the `applier` passed to `runJob`; none exists yet, so jobs end as `proposed` | no | no |
+| 3 Safety without approvals | yes, with the daily AI amount as a setting and no preset value (D80). Notices by email (D81). | `settings`, `limits`, `verify`, `notices` in `src/autopilot/`; stop switch and amount functions in `cloud/autopilot/supabase/` | yes | unit; SQL on local Postgres |
+| 4 How changes reach erudience.com | draft (D82): GitHub pull request on the content JSON, merged by the system after every check | the `applier` passed to `runJob`; none exists yet, so jobs end as `proposed` | no | no |
 | 5 Results and reports | not started | `watchVerdict` exists; the report does not | partly | unit (watch only) |
 | 6 Users and agencies | not started | the portal has no screen for the new system yet | no | no |
 | 7 Cost | not started | per-job cost is recorded on every job; pricing and plans are not decided | partly | unit |
@@ -47,7 +47,7 @@ A job's path through the system:
 
 ## Still to decide before the new system touches a site
 
-1. Topic 4: the write route for erudience.com.
-2. Where notices go: email or somewhere else.
+1. Topic 4: agree the write route for erudience.com (draft in PLAN-TOPICS.md, D82).
+2. The email address for notices, entered as a setting when the schema is applied (D81).
 3. The owner's go to apply the `autopilot` schema and to create the agent and environment. Creating them needs an Anthropic API key, stored as a secret.
 4. The first real jobs in `report-only` mode, to measure the actual cost per job.

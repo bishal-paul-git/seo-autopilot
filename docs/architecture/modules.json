@@ -168,6 +168,7 @@
 
     "src/autopilot/catalogue.mjs": "brain",
     "src/autopilot/settings.mjs": "brain",
+    "src/autopilot/notices.mjs": "brain",
     "src/autopilot/limits.mjs": "brain",
     "src/autopilot/planner.mjs": "brain",
     "src/autopilot/brief.mjs": "team",

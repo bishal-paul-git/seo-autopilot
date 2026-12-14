@@ -177,3 +177,30 @@ test("runner: gate or review failure drops; agent cap stops; all count as failur
   const l = addToLedger(emptyLedger(), { jobsStarted: 1, aiUsd: 0.2, changes: 0, noticeJobs: 0, failures: 1, pageChanges: [] });
   assert.equal(l.failures, 1); assert.equal(l.aiUsd, 0.2);
 });
+
+// D81: notices by email.
+import { emailsFor, recipient } from "../src/autopilot/notices.mjs";
+import { validateSettings as vs81 } from "../src/autopilot/settings.mjs";
+
+test("notices: email only when a valid address is set; urgent one by one, applied changes together", () => {
+  const notices = [
+    { id: "a", kind: "change-undone", siteName: "Site", text: "live check failed", created_at: "x" },
+    { id: "b", kind: "change-applied", siteName: "Site", text: "1 change(s)" },
+    { id: "c", kind: "change-applied", siteName: "Site", text: "2 change(s)" },
+    { id: "d", kind: "site-paused", siteName: "Site", text: "3 failures", delivered_at: "done" },
+  ];
+  assert.deepEqual(emailsFor(notices, { notify: null }), []);
+  assert.equal(recipient({ notify: { channel: "email", to: "not an address" } }), null);
+  const out = emailsFor(notices, { notify: { channel: "email", to: "owner@example.com" } }, "https://portal.example/#/x");
+  assert.deepEqual(out.map((e) => e.ids), [["a"], ["b", "c"]]);
+  assert.match(out[0].subject, /undone on Site/);
+  assert.match(out[1].subject, /2 changes made today/);
+  assert.ok(out.every((e) => e.to === "owner@example.com" && e.text.includes("https://portal.example/")));
+});
+
+test("notices: text from records is escaped in the HTML and settings refuse a bad address", () => {
+  const [e] = emailsFor([{ id: "a", kind: "job-error", siteName: "<b>", text: "<script>x</script>" }], { notify: { channel: "email", to: "o@example.com" } });
+  assert.ok(!e.html.includes("<script>") && e.html.includes("&lt;script&gt;"));
+  assert.deepEqual(vs81({ notify: { channel: "email", to: "o@example.com" } }), []);
+  assert.equal(vs81({ notify: { channel: "sms", to: "123" } }).length, 1);
+});

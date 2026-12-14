@@ -10,8 +10,8 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 |---|---|---|
 | 1 | The work: which SEO jobs the system does, and how each is treated (automatic, automatic with notice, never, later) | **agreed 2026-12-14** (D78) |
 | 2 | How one job runs with agents: what the agent gets, which tools, what it hands back, how it is checked | **agreed 2026-12-14** (D79) |
-| 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices destination still open |
-| 4 | Erudience: how changes reach erudience.com | not started |
+| 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices by email (D81) |
+| 4 | Erudience: how changes reach erudience.com | **draft 2026-12-14** (D82), waiting for the owner |
 | 5 | Results: how each change is measured and how you hear about it | not started |
 | 6 | Users and agencies: what they connect, see and control | not started |
 | 7 | Cost: per job, per site, who pays | not started |
@@ -73,5 +73,40 @@ What already exists and is reused: the planner's data (`src/hosted`, the Worker)
 
 Settled: the starting limits (10 changes a day, 3 per page a week, 3 Auto + notice jobs a day, 10 jobs a day, 3 failures pause the site) are the defaults; each is a setting per site. Every site starts **off**.
 
-Still open: where should the "something was undone" and "site paused" messages reach you: email, or something else? Until this is answered, notices are stored in the system's notice list only.
+Notices (D81, owner 2026-12-14: "email for notices"): by **email**. A change undone, a job error, a site paused and the stop switch each send one email the same day; the day's Auto + notice changes go out together in one email. The address is a setting (`notify: { channel: "email", to }`), stored in the database, never in the repository; while it is empty, notices stay in the notice list. A notice is marked delivered only after the send succeeds. Built in `src/autopilot/notices.mjs`; sending uses SMTP like the live `notify` function (whether its SMTP secrets are set on the project is not checked yet).
 
+
+## Topic 4: how changes reach erudience.com
+
+**Draft 2026-12-14 (D82), waiting for the owner.**
+
+What is there today (checked 2026-12-14):
+- erudience.com is the repository `bishal-paul-git/erudience-flow-engine` (Vite + React). Hostinger rebuilds and publishes the site on every push to `main` (response header `platform: hostinger`). Lovable also commits to `main`.
+- 124 pages take their SEO text from JSON files in `src/content/` (guides, industries, use cases, services, case studies, departments, partners, products): `metaTitle`, `metaDescription`, `h1`, `answer`, `faqs`, sections. The home page and hub pages (About, Services, Industries and so on) are written in code (`src/pages/*.tsx`).
+- The site's build already refuses bad content: `validate-content`, `check-static-content`, and every number must be listed with a source in `src/content/verified-facts.json`.
+- The site has its own rules: `metaTitle` at most 58 characters, `metaDescription` 120 to 155, no "agent" in titles or h1 (`docs/content-schema.md` in that repository).
+- The live system's `seo-*` workflows run in that repository (D75 keeps them running).
+
+Proposal: **change the content files through GitHub, merged by the system once every check passes.**
+
+1. The new system writes the change as one commit on a branch `autopilot/<job>` in that repository. It may touch only `src/content/**/*.json`, only the page's own entry, only the fields the job type allows (title → `metaTitle`, meta description → `metaDescription`, h1 → `h1`, answer block → `answer`, FAQ → `faqs`). Code, workflows, `.htaccess`, sitemap and `verified-facts.json` are refused by the gates.
+2. It opens a pull request (the record of the change) and waits for the repository's own build check on that exact commit.
+3. If its own gates (topic 3) and the build both passed, the system merges the pull request itself, pinned to that commit. No person approves (D74). If `main` moved (for example a Lovable commit) and the branch is out of date, it rebuilds the change on the new `main` once; a conflict drops the job.
+4. Hostinger publishes `main`. The live check polls the page for up to 30 minutes until the new text is there, then runs the topic 3 checks.
+5. Undo is a revert pull request, merged the same way. The before state is stored with the job.
+6. Erudience's own rules become site settings: the title and description lengths above and "no agent in titles or h1" are added to the gates for this site.
+7. Pages written in code (home and hub pages) stay **report only** until a later decision.
+
+Access this needs (the owner creates it; I never see or ask for the value): a fine-grained GitHub token for **only** `erudience-flow-engine`, with Contents and Pull requests read/write and Checks read, saved as a secret of the new system.
+
+Two systems on one site: until cutover the live system's `seo-*` workflows keep running. The new system skips a page that has an open `seo/*` pull request, and the old system's own merging stays as it is today. The new system starts in report-only mode on erudience.com.
+
+Not chosen, and why:
+- An edge layer (Cloudflare in front of the site): erudience.com is served by Hostinger's CDN, so this needs a DNS move. Infrastructure: later, if ever.
+- Editing the published files on Hostinger: the next build overwrites them.
+- Reusing the live system's `seo-implement` and `seo-automerge`: mixes the two systems (D75).
+
+Questions for the owner:
+1. Is this route agreed (GitHub pull request, merged by the system after every check)?
+2. Are pages written in code report only for now?
+3. Will you create the token above when the build reaches that step?
