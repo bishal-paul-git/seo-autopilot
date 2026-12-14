@@ -16,38 +16,63 @@
   --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #10332a; --chart: #10b981; --chart-2: #56615b;
 }
 
-/* ---------- B. Family: Paper, Forest and Ink, closest to erudience.com ---------- */
+/* ---------- B. Family (rev 2): brighter Paper, Forest bands, Mint bands, Emerald highlights ---------- */
+/* Owner feedback 2026-12-14: B's background was too dull. Lighter paper, white cards, no grain on working screens;
+   colour now comes from full-width section bands and Emerald highlights instead of a tinted page. */
 :root[data-variant="b"] {
-  --bg: #f6f1e9; --panel: #fffcf6; --ink: #14120e; --muted: #625c51; --line: #e3dacb; --line-2: #efe8dc;
-  --side: #0e2a22; --side-2: #173b30; --side-ink: #d6e6dd; --side-muted: #94b5a6;
-  --accent: #0e6b4e; --accent-ink: #ffffff; --accent-soft: #cdebdc;
-  --warn: #9a5a0c; --warn-soft: #f8ead3; --bad: #b3352b; --bad-soft: #f9e2dd;
-  --chart: #0e8a63; --chart-2: #b7ab96; --endorse: #10b981;
-  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .07 0 0 0 0 .05 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --bg: #fbf9f4; --panel: #ffffff; --ink: #14120e; --muted: #5c584f; --line: #e6e0d4; --line-2: #f1ede4;
+  --side: #0e2a22; --side-2: #18402f; --side-ink: #d9e9e0; --side-muted: #97b8a9;
+  --accent: #0e6b4e; --accent-ink: #ffffff; --accent-soft: #dff2e7;
+  --warn: #9a5a0c; --warn-soft: #fbeedb; --bad: #b3352b; --bad-soft: #fbe5e1;
+  --chart: #10b981; --chart-2: #b7ab96; --endorse: #10b981;
+  --hl: #10b981; --band-tint: #e6f5ec; --band-line: #c9e8d6; --deep: #0e2a22; --deep-2: #163d31; --deep-ink: #e3efe8; --deep-muted: #a3c4b5;
 }
 :root[data-variant="b"][data-theme="dark"] {
   --bg: #0b0f0d; --panel: #10201a; --ink: #f1ece3; --muted: #a9b5ad; --line: #21372e; --line-2: #172a22;
-  --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #123a2c; --chart: #34d399; --chart-2: #6f7a70;
+  --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #123a2c; --chart: #34d399; --chart-2: #6f7a70; --band-tint: #0f1f19; --band-line: #1d3a2e;
 }
-:root[data-variant="b"] body { background-image: var(--texture) }
-:root[data-variant="b"] .card, :root[data-variant="b"] .lp-faq details { border-radius: 10px; box-shadow: 0 1px 0 rgba(20, 18, 14, .04) }
-:root[data-variant="b"] .lp-hero h1, :root[data-variant="b"] .page > div > h1 { letter-spacing: -0.025em }
 
-/* ---------- C. Signal: product-led teal on graphite, parent emerald only as endorsement and "good" ---------- */
+/* ---------- C. Signal (rev 2): teal on graphite, sectioned with teal tint and graphite bands ---------- */
 :root[data-variant="c"] {
-  --bg: #f3f5f7; --panel: #ffffff; --ink: #0d1418; --muted: #5a6670; --line: #dde3e8; --line-2: #ebeff2;
-  --side: #0a1519; --side-2: #132329; --side-ink: #cbd8de; --side-muted: #7e939c;
+  --bg: #f6f8fa; --panel: #ffffff; --ink: #0d1418; --muted: #56626c; --line: #dde3e8; --line-2: #edf1f4;
+  --side: #0a1519; --side-2: #142730; --side-ink: #cbd8de; --side-muted: #7e939c;
   --accent: #0a6c87; --accent-ink: #ffffff; --accent-soft: #dcedf3;
   --chart: #0e9cc0; --chart-2: #10b981; --endorse: #10b981;
-  --grid: linear-gradient(to right, rgba(10, 108, 135, .045) 1px, transparent 1px), linear-gradient(to bottom, rgba(10, 108, 135, .045) 1px, transparent 1px);
+  --hl: #0e9cc0; --band-tint: #e7f3f7; --band-line: #c6e2eb; --deep: #0a1519; --deep-2: #132a33; --deep-ink: #dbe7ec; --deep-muted: #8fa7b1;
+  --grid: linear-gradient(to right, rgba(10, 108, 135, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(10, 108, 135, .05) 1px, transparent 1px);
 }
 :root[data-variant="c"][data-theme="dark"] {
   --bg: #091115; --panel: #0f1b20; --ink: #e5eef2; --muted: #93a6af; --line: #1e3038; --line-2: #15242a;
-  --accent: #38bdf8; --accent-ink: #04212e; --accent-soft: #0d2c3a; --chart: #38bdf8; --chart-2: #34d399;
+  --accent: #38bdf8; --accent-ink: #04212e; --accent-soft: #0d2c3a; --chart: #38bdf8; --chart-2: #34d399; --band-tint: #0c1a20; --band-line: #1a3440;
 }
-:root[data-variant="c"] .main, :root[data-variant="c"] .lp-hero { background-image: var(--grid); background-size: 28px 28px }
+:root[data-variant="c"] .lp-hero, :root[data-variant="c"] #how { background-image: var(--grid); background-size: 28px 28px }
 :root[data-variant="c"] .card { border-radius: 8px }
 :root[data-variant="c"] .kpi .v { font-family: var(--mono); font-weight: 500; letter-spacing: -0.01em }
+
+/* ---------- B and C: front page in sections, brand colour where it means something ---------- */
+:root:is([data-variant="b"], [data-variant="c"]) .lp-sec { border-bottom: 0; padding-block: 64px }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-sec h2::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 2px; background: var(--hl); margin-top: 14px }
+:root:is([data-variant="b"], [data-variant="c"]) #ways, :root:is([data-variant="b"], [data-variant="c"]) #get, :root:is([data-variant="b"], [data-variant="c"]) #faq { background: var(--panel) }
+:root:is([data-variant="b"], [data-variant="c"]) #what, :root:is([data-variant="b"], [data-variant="c"]) #safety, :root:is([data-variant="b"], [data-variant="c"]) #request-invite { background: var(--band-tint) }
+:root:is([data-variant="b"], [data-variant="c"]) :is(#what, #safety, #request-invite) .card { border-color: var(--band-line) }
+:root:is([data-variant="b"], [data-variant="c"]) #how { background-color: var(--deep); --ink: #ffffff; --muted: var(--deep-muted); --panel: var(--deep-2); --line: color-mix(in srgb, var(--deep-ink) 14%, transparent); color: var(--deep-ink) }
+:root:is([data-variant="b"], [data-variant="c"]) #how .lp-steps li::before { background: var(--hl); color: var(--deep) }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-ic { background: var(--deep); color: var(--hl) }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-cards .card { transition: border-color .15s, transform .15s }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-cards .card:hover { border-color: var(--hl); transform: translateY(-2px) }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-note { background: var(--band-tint); border: 1px solid var(--band-line); border-left: 3px solid var(--hl); border-radius: 10px; padding: 12px 14px; color: var(--ink) }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-faq details[open] { border-color: var(--hl) }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-foot { background: var(--deep); color: var(--deep-muted); --muted: var(--deep-muted) }
+:root:is([data-variant="b"], [data-variant="c"]) .lp-foot a { color: var(--deep-ink) }
+
+/* ---------- B and C: working screens. The site summary is a brand card; notices are tinted, never grey ---------- */
+:root:is([data-variant="b"], [data-variant="c"]) .card.hero { background: var(--deep); border-color: var(--deep); color: var(--deep-ink); --ink: #ffffff; --muted: var(--deep-muted); --accent: var(--hl); --line-2: color-mix(in srgb, var(--deep-ink) 16%, transparent) }
+:root:is([data-variant="b"], [data-variant="c"]) .card.hero b { color: #fff }
+:root:is([data-variant="b"], [data-variant="c"]) .callout { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, transparent) }
+:root:is([data-variant="b"], [data-variant="c"]) .callout.ok { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent) }
+:root:is([data-variant="b"], [data-variant="c"]) .callout.info { background: var(--band-tint); border-color: var(--band-line); border-left-color: var(--hl) }
+:root:is([data-variant="b"], [data-variant="c"]) .rail nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--hl) }
+:root:is([data-variant="b"], [data-variant="c"]) .kpi { border-top: 3px solid var(--hl) }
 
 /* ---------- Shared: replace hard-coded colours, add the endorsement ---------- */
 :root[data-variant] .dot.live { background: var(--endorse) }

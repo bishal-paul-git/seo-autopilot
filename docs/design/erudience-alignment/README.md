@@ -48,6 +48,14 @@ Contrast (WCAG 2.x ratio, AA needs 4.5 for body text):
 
 Endorsement in all three: "• by Erudience" next to the product name in the landing header and the app rail (desktop), and "SEO Autopilot is an Erudience product" in the landing footer. Logo unchanged.
 
+## 2a. Revision 2 (2026-12-14, owner feedback)
+The owner liked B as well as C but found B's background too dull, and asked for proper sections in both, with our colours used to highlight and mark notices. Changes in `variants.css`:
+- **B**: page #fbf9f4 (brighter paper), cards #ffffff, grain removed. Bands: Forest #0e2a22 (site summary card, How it works, footer), Mint band #e6f5ec (What it does, Safety, Request an invite), white (Ways to use it, What you get, Questions). Emerald #10b981 marks headings, step numbers, the active menu item, KPI tops and the notice edge.
+- **C**: the same section system in its own colours: graphite #0a1519 bands with the data grid, teal band #e7f3f7, teal mark #0e9cc0. Emerald stays for the endorsement, live and good.
+- **Both**: the site summary on Overview becomes a brand-dark card; notices are tinted by kind (warning amber, done green, information brand tint); FAQ items open with a brand border.
+- Contrast (rev 2): B button 6.5, pill 5.6, muted on page 6.7, muted on band 6.3, text on Forest 8.1, step number 6.0; C button 6.0, pill 5.0, muted on page 5.9, muted on band 5.5, text on graphite 7.3, step number 5.8. All pass AA.
+- Shortlist: **B and C**. A stays as the minimal fallback.
+
 ## 3. Front page (seo.erudience.com, logged out)
 Keep the D59 landing and its copy. Proposed additions, shown in the `landing-*-full.png` previews:
 1. **Hero with the real product**: the website Overview next to the headline, captioned "Example data".
