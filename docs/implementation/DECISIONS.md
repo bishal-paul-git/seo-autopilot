@@ -1163,3 +1163,10 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Finding: today's accent #0f9d74 gives button text 3.4:1 (below WCAG AA); all variants pass AA.
 - Recommendation: C, with B's endorsement treatment. Waiting for the owner's choice. Applying it is one-file token work in `cloud/portal/app/index.html`; deploying stays a separate owner-approved step (D75).
 - Revision 2 (2026-12-14, owner: "Family was good as well, just the background too dull; for both do sections properly and use our colours to highlight or for notices"): shortlist is now **B and C**, A kept as the minimal fallback. B gets brighter paper (#fbf9f4, no grain); both get alternating section bands (white, Mint/teal tint, deep Forest/graphite "How it works" band and footer), a 3px Emerald/teal mark under section headings, tinted notices with a coloured left edge, a brand-dark site summary card, a coloured top on KPI cards and on the active menu item. All text pairs pass AA (lowest 5.5:1). Still nothing applied or deployed; waiting for B or C.
+
+## D77 (2026-12-14): Family look applied to the portal (on the branch; not deployed)
+- Owner: "Go with Family, apply it to the portal." Option B (rev 2) of D76 is now the portal's own look in `cloud/portal/app/index.html`: Family tokens on `:root` (light) and in both dark blocks (system dark and `data-theme="dark"`), the section bands, Emerald highlights, tinted notices, Forest site summary card, KPI and menu accents. The hard-coded `#34c99c` on the live dot and the hero eyebrow now use `--endorse`.
+- Front page: added the "Ways to use it" section (hosted portal, own GitHub, command line, MCP; all four exist today) and the footer endorsement "SEO Autopilot is an Erudience product". Not added: the hero screenshot (the landing is deliberately image-free, D59; adding one needs a build step and a real, non-customer screenshot; separate decision).
+- Contrast: every pair checked passes AA (lowest: warn on warn-soft 4.8:1; dark mode 8.0:1 or more). `variants.css` stays as the record of the three options.
+- Deploying to seo.erudience.com is a separate owner-approved step (D75). Nothing deployed.
+

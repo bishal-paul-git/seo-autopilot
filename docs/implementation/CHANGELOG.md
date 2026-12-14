@@ -2,6 +2,10 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D77 Family look applied to the portal; code change, not deployed)
+- `cloud/portal/app/index.html`: Family tokens (light and dark), section bands and brand highlights, tinted notices, Forest summary card, "Ways to use it" section, footer endorsement; hard-coded green replaced by `--endorse`.
+- Checks: `npm test` → 726 pass, 0 fail; `node docs/design/erudience-alignment/capture.mjs <scratch>` → no page errors (the "current" shots now show Family); contrast script → all pairs AA. Not built for Hostinger, not deployed.
+
 ## 2026-12-14 (D76 revision 2: B and C sectioned; design proposal only, not applied or deployed)
 - `docs/design/erudience-alignment/variants.css`: B brighter, B and C get section bands, brand highlights, tinted notices, deep summary card, KPI and menu accents. `README.md` section 2a (changes and rev 2 contrast). `previews/` regenerated.
 - Checks: `node docs/design/erudience-alignment/capture.mjs` → no page errors; contrast script → every pair ≥ 5.5:1 (AA). Review artifact republished (version 2). No change to `cloud/portal/app/index.html`, no build, no deploy.

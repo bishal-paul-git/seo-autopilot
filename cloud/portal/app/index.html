@@ -22,25 +22,29 @@ try { var h0 = location.hash || "#/"; document.documentElement.dataset.view = (h
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: mobile-first app. Phone: sticky header, content, bottom tab bar. Desktop: left page rail + wide content. */
+/* Look: Erudience "Family" (D76 option B, chosen in D77). Parent palette: Forest #0E2A22, Emerald #10B981, Paper, Ink, Mint.
+   Every text pair passes WCAG AA (the old accent #0f9d74 gave 3.4:1 on button text). --hl is the brand highlight,
+   --band-* the light section bands, --deep-* the Forest bands and the site summary card. */
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --ink: #0f1419; --muted: #636c78; --line: #e3e6eb; --line-2: #eef0f3;
-  --side: #0c0f14; --side-2: #161b23; --side-ink: #cdd4dd; --side-muted: #7f8995;
-  --accent: #0f9d74; --accent-ink: #ffffff; --accent-soft: #e2f5ed;
-  --warn: #b26a12; --warn-soft: #fdf1e1; --bad: #c2382f; --bad-soft: #fde9e7; --info: #3559c7; --info-soft: #e8eefc;
-  --chart: #0f9d74; --chart-2: #8e9aab;
+  --bg: #fbf9f4; --panel: #ffffff; --ink: #14120e; --muted: #5c584f; --line: #e6e0d4; --line-2: #f1ede4;
+  --side: #0e2a22; --side-2: #18402f; --side-ink: #d9e9e0; --side-muted: #97b8a9;
+  --accent: #0e6b4e; --accent-ink: #ffffff; --accent-soft: #dff2e7;
+  --warn: #9a5a0c; --warn-soft: #fbeedb; --bad: #b3352b; --bad-soft: #fbe5e1; --info: #3559c7; --info-soft: #e8eefc;
+  --chart: #10b981; --chart-2: #b7ab96; --endorse: #10b981;
+  --hl: #10b981; --band-tint: #e6f5ec; --band-line: #c9e8d6; --deep: #0e2a22; --deep-2: #163d31; --deep-ink: #e3efe8; --deep-muted: #a3c4b5;
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0e1116; --panel: #161a21; --ink: #e8ebef; --muted: #98a1ad; --line: #262c35; --line-2: #1d222a;
-  --accent: #34c99c; --accent-ink: #052a1e; --accent-soft: #123328;
+  --bg: #0b0f0d; --panel: #10201a; --ink: #f1ece3; --muted: #a9b5ad; --line: #21372e; --line-2: #172a22;
+  --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #123a2c;
   --warn: #e3a556; --warn-soft: #382a17; --bad: #f07a71; --bad-soft: #3b1d1b; --info: #8ba6f5; --info-soft: #1d2640;
-  --chart: #34c99c; --chart-2: #5b6574; color-scheme: dark } }
+  --chart: #34d399; --chart-2: #6f7a70; --band-tint: #0f1f19; --band-line: #1d3a2e; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #0e1116; --panel: #161a21; --ink: #e8ebef; --muted: #98a1ad; --line: #262c35; --line-2: #1d222a;
-  --accent: #34c99c; --accent-ink: #052a1e; --accent-soft: #123328;
+  --bg: #0b0f0d; --panel: #10201a; --ink: #f1ece3; --muted: #a9b5ad; --line: #21372e; --line-2: #172a22;
+  --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #123a2c;
   --warn: #e3a556; --warn-soft: #382a17; --bad: #f07a71; --bad-soft: #3b1d1b; --info: #8ba6f5; --info-soft: #1d2640;
-  --chart: #34c99c; --chart-2: #5b6574; color-scheme: dark }
+  --chart: #34d399; --chart-2: #6f7a70; --band-tint: #0f1f19; --band-line: #1d3a2e; color-scheme: dark }
 * { box-sizing: border-box }
 html, body { margin: 0 }
 body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent }
@@ -63,7 +67,7 @@ button { font: inherit; color: inherit }
 .rail nav a[aria-current="page"] { background: var(--side-2); color: #fff }
 .rail nav a svg { width: 17px; height: 17px; flex: none; opacity: .85 }
 .rail nav .dot { width: 8px; height: 8px; border-radius: 50%; margin: 0 4px; flex: none }
-.dot.live { background: #34c99c } .dot.setup { background: #e3a556 }
+.dot.live { background: var(--endorse) } .dot.setup { background: #e3a556 }
 .rail .foot { margin-top: auto; font-size: 12px; color: var(--side-muted); padding: 0 8px; line-height: 1.5 }
 
 /* Header */
@@ -261,7 +265,7 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
 .lp-top .lp-in { display: flex; align-items: center; gap: 10px; padding-block: 12px }
 .lp-top .brand b { color: var(--ink) } .lp-top .sp { flex: 1 }
 .lp-hero { background: var(--side); color: var(--side-ink); padding-block: 56px 60px }
-.lp-hero .eyebrow { font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #34c99c; margin: 0 0 14px }
+.lp-hero .eyebrow { font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--endorse); margin: 0 0 14px }
 .lp-hero h1 { color: #fff; font-size: clamp(30px, 6vw, 48px); line-height: 1.08; letter-spacing: -0.03em; max-width: 18ch }
 .lp-hero .lead { color: var(--side-ink); font-size: 17px; margin-top: 16px; max-width: 60ch }
 .lp-hero .for { color: var(--side-muted); font-size: 14px; margin: 14px 0 0 }
@@ -291,6 +295,34 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
 .lp-foot { padding-block: 26px 36px; font-size: 13px; color: var(--muted) }
 .lp-foot .lp-in { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center }
 @media (max-width: 560px) { .lp-top .btn:not(.primary) { display: none } .lp-hero { padding-block: 38px 42px } .lp-sec { padding-block: 36px } .lp-cta .btn { flex: 1 1 auto } }
+/* Family look (D77): front page in sections, brand colour only where it means something. */
+.lp-hero .btn:not(.primary) { border-color: color-mix(in srgb, var(--side-ink) 35%, transparent) }
+.brand-mark svg { stroke: var(--accent-ink) }
+.lp-sec { border-bottom: 0; padding-block: 64px }
+.lp-sec h2::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 2px; background: var(--hl); margin-top: 14px }
+#ways, #get, #faq { background: var(--panel) }
+#what, #safety, #request-invite { background: var(--band-tint) }
+:is(#what, #safety, #request-invite) .card { border-color: var(--band-line) }
+#how { background-color: var(--deep); --ink: #ffffff; --muted: var(--deep-muted); --panel: var(--deep-2); --line: color-mix(in srgb, var(--deep-ink) 14%, transparent); color: var(--deep-ink) }
+#how .lp-steps li::before { background: var(--hl); color: var(--deep) }
+.lp-ic { background: var(--deep); color: var(--hl) }
+.lp-cards .card { transition: border-color .15s, transform .15s }
+.lp-cards .card:hover { border-color: var(--hl); transform: translateY(-2px) }
+.lp-note { background: var(--band-tint); border: 1px solid var(--band-line); border-left: 3px solid var(--hl); border-radius: 10px; padding: 12px 14px; color: var(--ink) }
+.lp-faq details[open] { border-color: var(--hl) }
+.lp-foot { background: var(--deep); color: var(--deep-muted); --muted: var(--deep-muted) }
+.lp-foot a { color: var(--deep-ink) }
+.endorse { display: inline-flex; align-items: center; gap: 6px; font: 500 11px var(--mono); letter-spacing: .04em; text-decoration: none }
+.endorse i { width: 6px; height: 6px; border-radius: 50%; background: var(--endorse) }
+/* Working screens: the site summary is a brand card; notices are tinted, never grey. */
+.card.hero { background: var(--deep); border-color: var(--deep); color: var(--deep-ink); --ink: #ffffff; --muted: var(--deep-muted); --accent: var(--hl); --line-2: color-mix(in srgb, var(--deep-ink) 16%, transparent) }
+.card.hero b { color: #fff }
+.callout { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, transparent) }
+.callout.ok { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent) }
+.callout.info { background: var(--band-tint); border-color: var(--band-line); border-left-color: var(--hl) }
+.rail nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--hl) }
+.kpi { border-top: 3px solid var(--hl) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
 </head>
 <body>
@@ -321,6 +353,17 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
       <p class="lead">A team of AI SEO specialists reads your real Search Console, Google Analytics and website data, finds what to fix, drafts the changes, checks its own work, and waits for your approval on anything risky.</p>
       <div class="lp-cta"><a class="btn primary" href="#request-invite" data-scroll="request-invite">Request an invite</a><a class="btn" href="#/login">Sign in</a></div>
       <p class="for">For business owners and agencies who look after several websites.</p>
+    </div></section>
+
+    <section class="lp-sec" id="ways"><div class="lp-in">
+      <h2>Ways to use it</h2>
+      <p class="lead">The same engine, four ways in. Pick what fits how you work.</p>
+      <div class="lp-cards">
+        <div class="card"><h3>Hosted portal</h3><p>Invite-only. Connect a site by its address and give Google read access.</p></div>
+        <div class="card"><h3>Your own GitHub</h3><p>Install the open-source engine with your own keys; jobs run as GitHub Actions.</p></div>
+        <div class="card"><h3>Command line</h3><p>Run audits and reports from a terminal with npx github:bishal-paul-git/seo-autopilot.</p></div>
+        <div class="card"><h3>AI assistants (MCP)</h3><p>A read-only MCP server lets Claude and other assistants use the data.</p></div>
+      </div>
     </div></section>
 
     <section class="lp-sec" id="what"><div class="lp-in">
@@ -397,7 +440,7 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
       </div>
     </div></section>
   </main>
-  <footer class="lp-foot"><div class="lp-in"><span>SEO Autopilot</span><a href="https://github.com/bishal-paul-git/seo-autopilot" rel="noopener">Open source on GitHub</a><a href="#/login">Sign in</a></div></footer>
+  <footer class="lp-foot"><div class="lp-in"><a class="endorse" href="https://erudience.com" rel="noopener"><i></i>SEO Autopilot is an Erudience product</a><a href="https://github.com/bishal-paul-git/seo-autopilot" rel="noopener">Open source on GitHub</a><a href="#/login">Sign in</a></div></footer>
 </div>
 
 <script>

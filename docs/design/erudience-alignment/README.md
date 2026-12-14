@@ -87,3 +87,7 @@ Route map, current and proposed (no new routes needed now):
 - `variants.css`: the three variants as token overrides (`html[data-variant="a|b|c"]`).
 - `capture.mjs`: renders the previews (local, no network).
 - `previews/`: `overview-<variant>-<desktop|phone>.png`, `landing-<variant>-<desktop|phone>.png`; the full-length front pages (`*-full.png`) are regenerated locally and not committed.
+
+## 3. Decision (2026-12-14)
+The owner chose **B · Family**. It is applied to `cloud/portal/app/index.html` (D77), so the portal's own look is now Family and the `current` previews from `capture.mjs` show it. The hero screenshot from the front-page proposal is not applied (separate decision). Deployment is a separate approved step.
+
