@@ -1177,3 +1177,8 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - No extra off-limits pages or weekly jobs were named; the Never rows are the off-limits list until the owner adds to it.
 - Next: topic 2 (how one job runs with agents), drafted the same day.
 
+## D79 (2026-12-14): topic 2 agreed, how one job runs
+- Owner: "flow is fine, go with $0.50 and 20 minutes". A job is one change type on one website: picked by code from existing data, briefed with evidence and rules, run in one Claude Managed Agents session with no publish tool, handed back in a fixed format, checked by code and then a second model, applied, read back live and undone automatically if wrong, recorded with cost and before/after numbers (`docs/product/PLAN-TOPICS.md` topic 2).
+- Per-job cap: US$0.50 and 20 minutes; measured on the first real jobs, then adjusted.
+- Next: topic 3 (safety without approvals), drafted the same day.
+

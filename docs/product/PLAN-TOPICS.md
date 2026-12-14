@@ -9,8 +9,8 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 | # | Topic | Status |
 |---|---|---|
 | 1 | The work: which SEO jobs the system does, and how each is treated (automatic, automatic with notice, never, later) | **agreed 2026-12-14** (D78) |
-| 2 | How one job runs with agents: what the agent gets, which tools, what it hands back, how it is checked | draft proposed 2026-12-14, waiting for the owner |
-| 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | not started |
+| 2 | How one job runs with agents: what the agent gets, which tools, what it hands back, how it is checked | **agreed 2026-12-14** (D79) |
+| 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | draft proposed 2026-12-14, waiting for the owner |
 | 4 | Erudience: how changes reach erudience.com | not started |
 | 5 | Results: how each change is measured and how you hear about it | not started |
 | 6 | Users and agencies: what they connect, see and control | not started |
@@ -40,7 +40,7 @@ Treatments: **Auto** = the agent changes the site, checks pass, it goes live, yo
 
 ## Topic 2: how one job runs with agents
 
-**Draft proposal (2026-12-14), not agreed yet.** One job = one change type from topic 1 on one website (for example: "rewrite the title and description of these 5 pages").
+**Agreed 2026-12-14 (D79):** owner: "flow is fine, go with $0.50 and 20 minutes". Per-job cap: US$0.50 and 20 minutes, measured on the first jobs and then adjusted. One job = one change type from topic 1 on one website (for example: "rewrite the title and description of these 5 pages").
 
 1. **Pick.** Every day the planner (code, no AI) ranks candidate jobs from the data the live system already collects (Search Console, GA4, crawl, index checks) and picks within the site's daily limit (topic 3). Only rows marked Auto or Auto + notice are picked.
 2. **Brief.** The job gets a written brief: the pages, the evidence (numbers with dates), the rule it must follow (the topic 1 row and the matching playbook in `knowledge/`), what it must not touch, and the site's brand and fact sheet. The agent never sees credentials.
@@ -52,7 +52,25 @@ Treatments: **Auto** = the agent changes the site, checks pass, it goes live, yo
 
 What already exists and is reused: the planner's data (`src/hosted`, the Worker), the playbooks in `knowledge/`, the agent prompts in `departments/`, the fact-checker and reviewer (`src/god/review.mjs`), the cost ledger. What is new: the Managed Agents session runner, the fixed result format and the apply-and-verify step.
 
+## Topic 3: safety without approvals
+
+**Draft proposal (2026-12-14), not agreed yet.** No person approves each change, so these rules do the job a person would.
+
+1. **Only agreed work.** The system can only run jobs from the topic 1 table. Never rows have no code path at all; they are not just switched off.
+2. **Daily limits per site** (starting values, adjustable per site):
+   - at most 10 changes a day, and at most 3 to the same page in a week;
+   - at most US$5 of AI a day per site; at the cap, jobs wait for the next day;
+   - Auto + notice jobs: at most 3 a day.
+3. **Gates before a change goes live** (topic 2, step 5): code checks first, then a second model. One failure drops the change.
+4. **Live check after.** The system reads the page back within minutes: it loads (status 200), it is still indexable, the change is there, nothing else on the page changed. Anything wrong: automatic undo, and you get a message.
+5. **Watch afterwards.** For 28 days the system compares the changed pages with the rest of the site in Search Console. If clicks to a changed page drop sharply against the rest of the site, the change is undone and that job type is paused on that site until you look.
+6. **Brakes.**
+   - Three failed or undone changes on a site in one day pause that site automatically.
+   - A stop switch pauses everything at once (in the portal, and as one setting).
+   - A site can be set to "report only" at any time.
+7. **Everything can be undone.** Every change is stored with its before state; nothing is applied that cannot be put back exactly.
+
 Questions for you:
-1. Is this flow right?
-2. Per-job cap: start at US$0.50 per job and 20 minutes, measured on the first jobs, then adjusted?
+1. Are the starting limits right (10 changes and US$5 a day per site)?
+2. Where should the "something was undone" and "site paused" messages reach you: email, or something else?
 

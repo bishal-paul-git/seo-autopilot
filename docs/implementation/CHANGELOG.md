@@ -2,6 +2,9 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D79 topic 2 agreed; topic 3 drafted; documentation only)
+- `docs/product/PLAN-TOPICS.md`: topic 2 agreed with the US$0.50 / 20-minute job cap (D79); topic 3 (safety without approvals) drafted with starting limits and two questions. Nothing built.
+
 ## 2026-12-14 (D78 topic 1 agreed; topic 2 drafted; documentation only)
 - `docs/product/PLAN-TOPICS.md`: topic 1 marked agreed (D78); topic 2 (how one job runs with agents) drafted in 7 steps with two questions for the owner. Nothing built.
 
