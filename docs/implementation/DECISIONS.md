@@ -1169,4 +1169,6 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Front page: added the "Ways to use it" section (hosted portal, own GitHub, command line, MCP; all four exist today) and the footer endorsement "SEO Autopilot is an Erudience product". Not added: the hero screenshot (the landing is deliberately image-free, D59; adding one needs a build step and a real, non-customer screenshot; separate decision).
 - Contrast: every pair checked passes AA (lowest: warn on warn-soft 4.8:1; dark mode 8.0:1 or more). `variants.css` stays as the record of the three options.
 - Deploying to seo.erudience.com is a separate owner-approved step (D75). Nothing deployed.
+- Update (2026-12-14, owner: "I needed this front page" with the proposal screenshot): the hero now shows the Overview screen with example data (`cloud/portal/app/overview-example.jpg`, captioned "Example data"; `build.mjs` copies it next to `index.html`) and the top bar carries "by Erudience". This supersedes D59's "no images" for this one local image; the landing test allows images only from the portal's own folder.
+- Deployed 2026-12-14 ~19:50 UTC on the owner's go ("Yes, deploy it to seo.erudience.com"); see CHANGELOG.
 

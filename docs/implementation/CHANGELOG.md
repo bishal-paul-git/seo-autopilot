@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-14 (D77 front page and portal deployed to seo.erudience.com; code change and deployment)
+- **Code:** hero screenshot and "by Erudience" in the top bar (`cloud/portal/app/index.html`, `cloud/portal/app/overview-example.jpg`, `cloud/portal/build.mjs` copies `ASSETS`); `test/portal-landing.test.mjs` allows only local images and checks they are copied. Commit be1f9d9.
+- **Checks:** `npm test` 726/726; local build rendered at 1280 and 390 px, light and dark: image loads, no sideways scroll, no page errors.
+- **Deployment (owner go):** built from be1f9d9 with the live page's own settings (Supabase URL, publishable key, Worker URL read from the live file) and uploaded to Hostinger `seo.erudience.com` by TUS: `index.html` (live md5 = build md5 3f43697f…), `overview-example.jpg`, `sitemap.xml`. Previous live page kept as `previous-2026-12-14.html` (409,431 bytes; it was a pre-D67 build). So this deploy also ships the D67 portal additions (search results in the monthly report, AI report quality card, usage CSV); their database functions were already in production (checked: all 51 RPCs the page calls exist). Chromium against the live site: Family look, image loads, sign-in form opens, no console or page errors. No SQL, Worker or function change.
+- **Rollback:** upload `previous-2026-12-14.html` as `index.html`.
+
 ## 2026-12-14 (D77 Family look applied to the portal; code change, not deployed)
 - `cloud/portal/app/index.html`: Family tokens (light and dark), section bands and brand highlights, tinted notices, Forest summary card, "Ways to use it" section, footer endorsement; hard-coded green replaced by `--endorse`.
 - Checks: `npm test` → 726 pass, 0 fail; `node docs/design/erudience-alignment/capture.mjs <scratch>` → no page errors (the "current" shots now show Family); contrast script → all pairs AA. Not built for Hostinger, not deployed.
