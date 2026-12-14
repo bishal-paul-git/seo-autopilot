@@ -3,7 +3,7 @@
 // Both values are public (the publishable key only reaches what row level security allows). No dependencies.
 //   PORTAL_SUPABASE_URL=https://<ref>.supabase.co PORTAL_SUPABASE_KEY=<publishable key> [PORTAL_WORKER_URL=https://seo-god.<sub>.workers.dev]
 //   [PORTAL_PUBLIC_URL=https://seo.erudience.com] node cloud/portal/build.mjs [outDir]
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEPARTMENTS } from "../../src/god/departments.mjs";
@@ -70,6 +70,8 @@ export function crawlFiles(publicUrl, day = new Date().toISOString().slice(0, 10
   };
 }
 
+export const ASSETS = ["overview-example.jpg"];
+
 export function build({ url = process.env.PORTAL_SUPABASE_URL || "", key = process.env.PORTAL_SUPABASE_KEY || "", workerUrl = process.env.PORTAL_WORKER_URL || "", publicUrl = process.env.PORTAL_PUBLIC_URL || "https://seo.erudience.com", out = join(here, "dist"), allowUnconfigured = process.env.PORTAL_ALLOW_UNCONFIGURED === "1" } = {}) {
   if (url && !/^(https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)\/?$/.test(url)) throw new Error("PORTAL_SUPABASE_URL must be https://<project>.supabase.co");
   if (/service_role|^sb_secret_/.test(key)) throw new Error("Use the publishable (anon) key, never the service role or a secret key.");
@@ -88,6 +90,8 @@ export function build({ url = process.env.PORTAL_SUPABASE_URL || "", key = proce
   const crawl = crawlFiles(pub);
   writeFileSync(join(out, "robots.txt"), crawl.robots);
   writeFileSync(join(out, "sitemap.xml"), crawl.sitemap);
+  // D77: the front page shows the Overview screen with example data; the file sits next to index.html on the host.
+  for (const f of ASSETS) copyFileSync(join(here, "app", f), join(out, f));
   return { out, bytes: Buffer.byteLength(html) };
 }
 
