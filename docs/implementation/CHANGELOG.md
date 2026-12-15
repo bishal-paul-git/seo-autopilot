@@ -2,6 +2,13 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D83 topic 4 agreed: Cloudflare in front; edge route built offline; code change, not deployed)
+- **Code:** `src/autopilot/edge.mjs` (page keys, field reading, rewrite with drift rule, guard script); `cloud/autopilot/edge-worker/worker.mjs` and `wrangler.toml` (no route); `cloud/autopilot/src/edge-applier.mjs` (applier with replace and undo, Supabase Data API store); `cloud/autopilot/supabase/0002_edge_overrides.sql` and `check-edge-local.sql`; `src/autopilot/runner.mjs` stops at "proposed" when the write route cannot change a field; module map entries; tests in `test/autopilot.test.mjs` and `cloud/autopilot/test/edge.test.mjs`.
+- **Documentation:** `PLAN-TOPICS.md` topic 4 agreed with the route, the checks and five switch-on steps; `SYSTEM-MAP.md`; D83.
+- **Checks:** `npm test` 744/744. `cd cloud/autopilot && npm test` 8/8 (worker against fake origin and fake database: rewrite, drift, fail open, script injection; applier replace and undo). Local Postgres 16: 0002 applies after 0001; nothing served while the site's edge is off or the stop switch is on; served when on; nothing after undo; a second active title for one page refused; the anon role can call the read function but cannot read the table. Chromium (Playwright): the guard restored title, description and h1 after a simulated app reset and left the next page alone. Read-only checks of the Cloudflare zone (SSL "Full", no Worker routes, records DNS only) and Hostinger (active SSL, CDN on).
+- **Not run:** any deploy, any Cloudflare or DNS change, the schema on Supabase.
+- **Deployment:** none.
+
 ## 2026-12-14 (D81 notices by email; D82 topic 4 drafted; code change, not deployed)
 - **Code:** new `src/autopilot/notices.mjs` (which notices are emailed, one email per urgent notice, one batched email for Auto + notice changes, HTML escaped); `settings.mjs` now accepts `notify` only as `{ channel: "email", to: <address> }`; `cloud/autopilot/supabase/0001_autopilot_schema.sql` check constraint to match; `src/autopilot/index.mjs` exports; `docs/architecture/modules.json` entry; 2 tests in `test/autopilot.test.mjs`.
 - **Documentation:** `docs/product/PLAN-TOPICS.md` topic 3 notices settled, topic 4 drafted with three questions; `docs/product/SYSTEM-MAP.md`; D81, D82.

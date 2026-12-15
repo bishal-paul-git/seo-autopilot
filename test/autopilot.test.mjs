@@ -204,3 +204,27 @@ test("notices: text from records is escaped in the HTML and settings refuse a ba
   assert.deepEqual(vs81({ notify: { channel: "email", to: "o@example.com" } }), []);
   assert.equal(vs81({ notify: { channel: "sms", to: "123" } }).length, 1);
 });
+
+test("runner: a write route that cannot change a field stops at proposed, not a failure (D83)", async () => {
+  const h = harness();
+  h.deps.applier.supports = (f) => f === "title";
+  const { record, delta } = await runJob(h.deps);
+  assert.equal(record.status, "proposed");
+  assert.match(record.reasons[0], /cannot change meta_description/);
+  assert.equal(h.state().applied, false);
+  assert.equal(delta.failures, 0);
+});
+
+// D83: the edge route's pure part.
+import { pageKey, readFields, rewriteHtml, toOverrides } from "../src/autopilot/edge.mjs";
+
+test("edge: page keys, field reading, drift and unsupported fields", () => {
+  assert.equal(pageKey("https://WWW.Example.com/a/b/?q=1"), "example.com/a/b");
+  assert.equal(pageKey("https://example.com/"), "example.com/");
+  const html = `<html><head><title>T &amp; Co</title><meta name="description" content="D"></head><body><h1>H <span>x</span></h1></body></html>`;
+  assert.deepEqual(readFields(html), { title: "T & Co", meta_description: "D", h1: "H x" });
+  const out = rewriteHtml(html, [{ field: "title", before: "T & Co", after: "New" }, { field: "h1", before: "changed", after: "N" }]);
+  assert.deepEqual([out.applied, out.drifted], [["title"], ["h1"]]);
+  assert.equal(rewriteHtml("<p>no head</p>", [{ field: "title", before: null, after: "x" }]).html, "<p>no head</p>");
+  assert.equal(toOverrides([{ url: "https://e.com/a", field: "canonical", before: "a", after: "b" }]).ok, false);
+});

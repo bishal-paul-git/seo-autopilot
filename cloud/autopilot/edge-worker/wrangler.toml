@@ -1,0 +1,10 @@
+# The new system's edge Worker (topic 4, D83). NOT DEPLOYED.
+# No route is set here on purpose: attaching it to a site (e.g. erudience.com/*) and switching that site's DNS record
+# to "Proxied" in Cloudflare are owner-approved steps, done per site. Turning the route off restores the site at once.
+name = "seo-autopilot-edge"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+EDGE_PAUSED = "false"
+# SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are set as vars at deploy time (both are public values).

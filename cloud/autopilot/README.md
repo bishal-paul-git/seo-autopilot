@@ -19,3 +19,10 @@ This folder holds the parts of the new system (D74, D75) that need the network o
 5. Set erudience.com to `report-only` and run the first real jobs. Measure the cost per job before switching to `auto`.
 
 Costs are unknown until real sessions run. Managed Agents bills session runtime (US$0.08 an hour of running time) on top of tokens, and every session is capped by its budget.
+
+## Edge write route (topic 4, D83)
+
+- `edge-worker/worker.mjs`: the Worker in front of a site. Reads the page's active overrides through `public.autopilot_edge_overrides(page_key)` (60-second cache) and rewrites title, meta description, h1 and JSON-LD with `src/autopilot/edge.mjs`. Fails open. `wrangler.toml` has no route on purpose.
+- `src/edge-applier.mjs`: the `applier` for `runJob`. Writes and removes rows in `autopilot.edge_overrides`; replacing an active override and undoing restores the earlier one.
+- `supabase/0002_edge_overrides.sql` (not applied) and `supabase/check-edge-local.sql` (run after `check-local.sql` in the same local database).
+- Switch-on steps and their order: `docs/product/PLAN-TOPICS.md`, topic 4.

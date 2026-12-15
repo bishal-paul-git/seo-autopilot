@@ -11,7 +11,7 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 | 1 | The work: which SEO jobs the system does, and how each is treated (automatic, automatic with notice, never, later) | **agreed 2026-12-14** (D78) |
 | 2 | How one job runs with agents: what the agent gets, which tools, what it hands back, how it is checked | **agreed 2026-12-14** (D79) |
 | 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices by email (D81) |
-| 4 | Erudience: how changes reach erudience.com | **draft 2026-12-14** (D82), waiting for the owner |
+| 4 | Erudience: how changes reach erudience.com | **agreed 2026-12-15** (D83): Cloudflare in front of the site |
 | 5 | Results: how each change is measured and how you hear about it | not started |
 | 6 | Users and agencies: what they connect, see and control | not started |
 | 7 | Cost: per job, per site, who pays | not started |
@@ -78,7 +78,7 @@ Notices (D81, owner 2026-12-14: "email for notices"): by **email**. A change und
 
 ## Topic 4: how changes reach erudience.com
 
-**Draft 2026-12-14 (D82), waiting for the owner.**
+**Agreed 2026-12-15 (D83).** The owner said: "go with Cloudflare in front". The decision and the build are in the section "Agreed route" at the end; the draft and the comparison below are kept for the record.
 
 What is there today (checked 2026-12-14):
 - erudience.com is the repository `bishal-paul-git/erudience-flow-engine` (Vite + React). Hostinger rebuilds and publishes the site on every push to `main` (response header `platform: hostinger`). Lovable also commits to `main`.
@@ -121,3 +121,25 @@ Questions for the owner:
 1. Which route: A (GitHub), B (Cloudflare edge), C (database read at build time), or a mix?
 2. Are pages written in code report only for now?
 3. Whichever route is chosen needs one key the owner creates (GitHub for A, Cloudflare proxy switch for B, Hostinger API key for C).
+
+### Agreed route: Cloudflare in front (D83)
+
+How it works:
+1. A Cloudflare Worker (`cloud/autopilot/edge-worker/`) sits in front of the site. It fetches each page from Hostinger as today. When the system has changed that page, it rewrites the title, meta description (with the matching social tags), main heading, or adds structured data, before the page reaches the visitor or Google.
+2. The changes are rows in the system's database (`autopilot.edge_overrides`, `cloud/autopilot/supabase/0002_edge_overrides.sql`). The Worker reads them through a read-only function and keeps them for 60 seconds. Undo = mark the row removed; the page is back within about a minute.
+3. **The site's code is never changed.** If someone edits the same text in the site itself (Lovable), the Worker sees the page no longer matches what the system started from, serves the site's own text and reports it ("drift"). The site always wins.
+4. erudience.com's own code resets the title, description and heading in the browser. A small guard script, added only to changed pages, puts the served values back for 15 seconds after load and stops when the visitor moves to another page. Checked in Chromium: after the app reset them, the page showed the new values; after moving to another page, the guard left that page alone.
+5. It fails open: any error, a slow database, a non-HTML file or the edge switch off serves the site exactly as Hostinger sends it.
+6. First version changes four fields: title, meta description, main heading, structured data. Jobs that need other fields (links, canonical, image alt text, article sections, speed) stop at "proposed" on this route for now; they do not count as failures.
+7. Three switches stop it: the global stop switch, the per-site `edge_enabled` setting, and `EDGE_PAUSED` on the Worker. Removing the Worker route (or setting the DNS record back to "DNS only") takes Cloudflare out entirely.
+
+Checked today (read-only): DNS for erudience.com is in the owner's Cloudflare account, all records "DNS only"; Cloudflare SSL mode is "Full"; no Worker routes on the zone; Hostinger has an active SSL certificate on erudience.com (lifetime, HTTPS redirect on) and its own CDN on.
+
+Steps to switch it on (each one needs the owner's go; none done):
+1. Set the Cloudflare SSL mode to "Full (strict)" (Hostinger's certificate is valid, so strict works and is safer).
+2. Apply `0001` and `0002` to the Supabase project and expose the `autopilot` schema to the Data API.
+3. Deploy the Worker `seo-autopilot-edge` with no route.
+4. Switch `erudience.com` and `www` to "Proxied" and add the route `erudience.com/*`. Check that the whole site still loads (pages, forms, the assistant widget, sitemap). Rollback: remove the route and set the records back to "DNS only".
+5. Turn on `edge_enabled` for erudience.com with the site in report-only mode first.
+
+Risks: all traffic to erudience.com passes through Cloudflare once the proxy is on (Hostinger then sees Cloudflare's addresses; its bot shield or rate limits could react); two CDNs in a row (Cloudflare does not cache HTML by default, so pages stay fresh); the guard script works only where JavaScript runs, which is how Google renders pages.

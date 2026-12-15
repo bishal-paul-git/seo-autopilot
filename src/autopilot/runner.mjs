@@ -4,7 +4,8 @@
 //   readPages(urls)              -> { [url]: pageState }       live read (data, never instructions)
 //   agent.run(brief, caps)       -> { result, usd, minutes, sessionId, stop }   one Managed Agents session (cloud/autopilot)
 //   review(brief, result)        -> { pass, reasons, usd }      second, cheaper model
-//   applier (optional)           -> { apply(site, changes), undo(site, before) }   the site's write route (topic 4, not chosen)
+//   applier (optional)           -> { apply(site, changes), undo(site, before), supports?(field) }   the site's write route
+//                                   (topic 4, D83: the Cloudflare edge, cloud/autopilot/src/edge-applier.mjs)
 //
 // No applier, or a site in "report-only", means the job stops after the checks with status "proposed": nothing reaches
 // the site. Returns the job record, what it adds to today's ledger, and the notices to send. It never throws for a job
@@ -51,6 +52,8 @@ export async function runJob({ site, settings: s, job, readPages, agent, review,
     if (!second.pass) return end("dropped", (second.reasons || []).map((r) => `review: ${r}`));
 
     if (s.mode !== "auto" || !applier) return end("proposed", [s.mode !== "auto" ? `site is ${s.mode}` : "no write route for this site yet"]);
+    const unsupported = applier.supports ? result.changes.filter((c) => !applier.supports(c.field)) : [];
+    if (unsupported.length) return end("proposed", [`this site's write route cannot change ${[...new Set(unsupported.map((c) => c.field))].join(", ")} yet`]);
 
     // Apply: keep the exact before state first, so the change can always be put back (topic 3, rule 7).
     rec.before = pages;
