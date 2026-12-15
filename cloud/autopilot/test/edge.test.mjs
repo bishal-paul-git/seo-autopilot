@@ -78,3 +78,14 @@ test("edge worker: the health address answers without touching the origin, for t
   assert.equal(r.headers.get("access-control-allow-origin"), "*");
   assert.deepEqual(await r.json(), { ok: true, service: "seo-autopilot-edge", paused: true });
 });
+
+test("edge worker: serves the IndexNow key file without reaching the origin (D94)", async () => {
+  const key = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+  const never = async () => { throw new Error("origin must not be called"); };
+  const r = await handle(new Request(`https://acme.test/${key}.txt`), { ...env, INDEXNOW_KEY: key }, { fetchImpl: never });
+  assert.equal(await r.text(), key);
+  assert.match(r.headers.get("content-type"), /text\/plain/);
+  rows = [];
+  const other = await handle(new Request(`https://acme.test/${key}.txt`), env, { fetchImpl: origin("not found", "text/plain", 404) });
+  assert.equal(other.status, 404);
+});

@@ -11,7 +11,8 @@
 // (AI jobs), GOOGLE_KEY_JSON (results and the watch; the same service account as seo-god), RUNNER_TOKEN (manual run and
 // status), RESEND_API_KEY (optional email fallback). Binding: EMAIL (Cloudflare Email Service). Vars: SUPABASE_URL,
 // NOTICE_FROM, PORTAL_URL, MAX_SITES, MAX_JOBS (one job per tick by default; sites set per_job_minutes 12, so a tick
-// ends within a scheduled Worker's 15 minutes).
+// ends within a scheduled Worker's 15 minutes), INDEXNOW_KEY (D94: the same public key the edge Worker serves; pages a
+// change touched are sent to IndexNow after it goes live or is undone. Unset = no submissions).
 
 import { makeHttpClient } from "../src/http-client.mjs";
 import { tick, sendNotices } from "../src/tick.mjs";
@@ -20,8 +21,9 @@ import { makeAgentRunner } from "../src/managed-agent.mjs";
 import { makeReviewer } from "../src/review.mjs";
 import { AGENT, ENVIRONMENT } from "../src/agent-config.mjs";
 import { makeEdgeApplier, makeRestStore } from "../src/edge-applier.mjs";
-import { makeDb, makeReadPages, makeSearchData, makeResendSender, makeBindingSender, makeSeriesFetcher, ensureAgent, readPage } from "../src/adapters.mjs";
+import { makeDb, makeReadPages, makeSearchData, makeResendSender, makeBindingSender, makeSeriesFetcher, ensureAgent, readPage, makeIndexNow } from "../src/adapters.mjs";
 import { googleToken } from "../../../src/god/search-console.mjs";
+import { changedUrls } from "../../../src/autopilot/indexnow.mjs";
 
 const missing = (env) => ["SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY", "GOOGLE_KEY_JSON"].filter((k) => !env[k]);
 
@@ -32,10 +34,11 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
   const edgeStore = makeRestStore({ url: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_KEY });
   const applierFor = (site, jobId) => (site.edgeEnabled ? makeEdgeApplier({ db: edgeStore, jobId }) : null);
   const send = emailSender(env);
+  const submitUrls = env.INDEXNOW_KEY ? makeIndexNow({ key: env.INDEXNOW_KEY }) : null;
   const out = { at: now(), steps: {} };
   const step = async (name, fn) => { try { out.steps[name] = await fn(); } catch (e) { out.steps[name] = { error: String(e.message).slice(0, 300) }; } };
 
-  await step("actions", async () => runActions({ db, items: await db.actionQueue(3), readPagesFor: (site) => makeReadPages(site.host), applierFor, now }));
+  await step("actions", async () => runActions({ db, items: await db.actionQueue(3), readPagesFor: (site) => makeReadPages(site.host), applierFor, submitUrls, now }));
   if (env.GOOGLE_KEY_JSON) {
     let token = null;
     const getToken = async () => (token = token || await googleToken(env.GOOGLE_KEY_JSON));
@@ -60,12 +63,19 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
         } },
       };
     };
-    const r = await tick({ db, run, send, portalUrl: env.PORTAL_URL || "", maxSites: Number(env.MAX_SITES) || 1, maxJobs: Number(env.MAX_JOBS) || 1, rotate: Math.floor(Date.now() / 3600000), now });
+    // Auto mode: a job the cycle applied is saved with status "applied"; its pages go to IndexNow (D94).
+    const jobDb = submitUrls ? { ...db, saveJob: async (rec, ...rest) => {
+      const res = await db.saveJob(rec, ...rest);
+      if (rec?.status === "applied") await submitUrls(changedUrls(rec.changes)).catch(() => {});
+      return res;
+    } } : db;
+    const r = await tick({ db: jobDb, run, send, portalUrl: env.PORTAL_URL || "", maxSites: Number(env.MAX_SITES) || 1, maxJobs: Number(env.MAX_JOBS) || 1, rotate: Math.floor(Date.now() / 3600000), now });
     return { stopped: r.stopped, emails: r.emails,
       sites: r.sites.map((s) => ({ siteId: s.siteId, mode: s.mode, skipped: s.skipped, error: s.error, candidates: s.candidates, ran: (s.ran || []).map((x) => x.status), paused: s.paused })) };
   });
   // Without an AI job this tick, notices from steps 1-2 are still emailed.
   if (!out.steps.jobs?.emails) await step("notices", () => sendNotices({ db, send, portalUrl: env.PORTAL_URL || "" }));
+  if (submitUrls?.sent.length) out.steps.indexnow = submitUrls.sent;
   await db.runtimeSet("last_tick", out).catch(() => {});
   log(JSON.stringify(out));
   return out;
@@ -83,7 +93,7 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings" });
+    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings", indexnow: !!env.INDEXNOW_KEY });
     const authed = env.RUNNER_TOKEN && req.headers.get("authorization") === `Bearer ${env.RUNNER_TOKEN}`;
     if (!authed) return json({ error: "not allowed" }, 403);
     if (u.pathname === "/run" && req.method === "POST") return json(await runOnce(env));

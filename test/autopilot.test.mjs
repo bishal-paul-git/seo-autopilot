@@ -594,3 +594,49 @@ test("cycle: an applier factory gets each job, and an applied change gets a watc
   await runSite({ site: { id: "s1", name: "A", url: "https://acme.test/", host: "acme.test" }, settings, candidates: cands, store, run, newId: () => "job-1", now: () => "2026-12-15T09:00:00Z" });
   if (saved.length) assert.deepEqual(seen, ["job-1"]);
 });
+
+// D94: IndexNow after a change goes live.
+test("indexnow: key checks, key file answer, submissions per host", async () => {
+  const { isKey, keyResponse, submissions, changedUrls, MAX_URLS } = await import("../src/autopilot/indexnow.mjs");
+  const key = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+  assert.equal(isKey(key), true); assert.equal(isKey("short"), false); assert.equal(isKey("has space 12345"), false); assert.equal(isKey(undefined), false);
+  assert.deepEqual(keyResponse(`https://acme.test/${key}.txt`, key)?.body, key);
+  assert.equal(keyResponse("https://acme.test/other.txt", key), null);
+  assert.equal(keyResponse(`https://acme.test/${key}.txt`, ""), null);
+  const subs = submissions(["https://acme.test/a#x", "https://acme.test/a", "https://www.other.test/b", "ftp://acme.test/c", "not a url"], key);
+  assert.equal(subs.length, 2);
+  assert.deepEqual(subs[0].body, { host: "acme.test", key, keyLocation: `https://acme.test/${key}.txt`, urlList: ["https://acme.test/a"] });
+  assert.equal(subs[1].body.keyLocation, `https://www.other.test/${key}.txt`);
+  assert.equal(submissions(["https://www.other.test/b", "https://acme.test/a"], key, { allowedHosts: ["other.test"] }).length, 1);
+  assert.deepEqual(submissions(["https://acme.test/a"], "bad"), []);
+  const many = Array.from({ length: MAX_URLS + 5 }, (_, i) => `https://acme.test/p${i}`);
+  assert.equal(submissions(many, key)[0].body.urlList.length, MAX_URLS);
+  assert.deepEqual(changedUrls([{ url: "https://acme.test/a" }, { url: "https://acme.test/a" }, {}, null]), ["https://acme.test/a"]);
+});
+
+test("indexnow adapter: posts once per host, records status, never throws", async () => {
+  const { makeIndexNow } = await import("../cloud/autopilot/src/adapters.mjs");
+  const calls = [];
+  const submit = makeIndexNow({ key: "a1b2c3d4e5f60718", fetchImpl: async (url, init) => { calls.push([url, JSON.parse(init.body)]); if (calls.length === 2) throw new Error("offline"); return { status: 202 }; } });
+  await submit(["https://acme.test/a", "https://beta.test/b"]);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][0], "https://api.indexnow.org/indexnow");
+  assert.deepEqual(submit.sent.map((x) => [x.host, x.ok]), [["acme.test", true], ["beta.test", false]]);
+});
+
+test("actions: applied and undone pages are sent to IndexNow; a failed live check is not", async () => {
+  const { runActions } = await import("../cloud/autopilot/src/steps.mjs");
+  const pinged = [];
+  const submitUrls = async (urls) => { pinged.push(...urls); throw new Error("ignored"); };
+  let live = "Old title";
+  const readPagesFor = () => async (urls) => Object.fromEntries(urls.map((u) => [u, { status: 200, noindex: false, fields: { title: live } }]));
+  const applierFor = () => ({ apply: async (_s, ch) => { live = ch[0].after; }, undo: async () => { live = "Old title"; } });
+  let out = await runActions({ db: fakeStepsDb(), items: [proposal()], readPagesFor, applierFor, submitUrls });
+  assert.equal(out[0].status, "applied"); assert.deepEqual(pinged, ["https://acme.test/p"]);
+  out = await runActions({ db: fakeStepsDb(), items: [proposal({ action: "undo", status: "applied" })], readPagesFor, applierFor, submitUrls });
+  assert.equal(out[0].status, "undone"); assert.equal(pinged.length, 2);
+  live = "Old title";
+  const noApply = () => ({ apply: async () => {}, undo: async () => {} }); // the edge did not take the change: live check fails
+  out = await runActions({ db: fakeStepsDb(), items: [proposal()], readPagesFor, applierFor: noApply, submitUrls });
+  assert.equal(out[0].status, "undone"); assert.equal(pinged.length, 2);
+});

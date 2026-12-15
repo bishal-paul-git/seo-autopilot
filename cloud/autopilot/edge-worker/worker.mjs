@@ -8,9 +8,10 @@
 // CACHE_SECONDS, so an undo is served within that time.
 //
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (public by design; the function only returns what pages already show),
-// EDGE_PAUSED ("true" = pass everything through).
+// EDGE_PAUSED ("true" = pass everything through), INDEXNOW_KEY (optional, D94: served at /<key>.txt on every site).
 
 import { pageKey, rewriteHtml } from "../../../src/autopilot/edge.mjs";
+import { keyResponse } from "../../../src/autopilot/indexnow.mjs";
 
 export const CACHE_SECONDS = 60;
 const READ_TIMEOUT_MS = 1500;
@@ -40,6 +41,9 @@ export const HEALTH_PATH = "/.well-known/seo-autopilot-edge";
 
 export async function handle(request, env, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch;
+  // D94: the IndexNow key file for every site behind the edge (env INDEXNOW_KEY, a public value by design).
+  const key = request.method === "GET" || request.method === "HEAD" ? keyResponse(request.url, env.INDEXNOW_KEY) : null;
+  if (key) return new Response(request.method === "HEAD" ? null : key.body, { headers: key.headers });
   if (new URL(request.url).pathname === HEALTH_PATH) {
     return new Response(JSON.stringify({ ok: true, service: "seo-autopilot-edge", paused: env.EDGE_PAUSED === "true" }), {
       headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" },

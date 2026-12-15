@@ -172,6 +172,7 @@
     "src/autopilot/results.mjs": "prove",
     "src/autopilot/report.mjs": "prove",
     "src/autopilot/edge.mjs": "ship",
+    "src/autopilot/indexnow.mjs": "ship",
     "src/autopilot/dns-move.mjs": "ship",
     "scripts/dns-move-plan.mjs": "ship",
     "scripts/autopilot-candidates.mjs": "brain",

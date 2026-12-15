@@ -5,6 +5,7 @@
 import { extractPage } from "../../../src/audit/extract.mjs";
 import { needsNotice } from "../../../src/autopilot/catalogue.mjs";
 import { pageFilter } from "../../../src/god/scorecard.mjs";
+import { submissions } from "../../../src/autopilot/indexnow.mjs";
 
 const UA = "SEO-Autopilot/1.0 (+https://seo.erudience.com)";
 
@@ -97,7 +98,6 @@ export function makeSearchData(reports = {}) {
   };
 }
 
-/** Email through Resend's HTTP API. from must be on a domain verified in Resend. */
 /** Cloudflare Email Service through the Worker's send_email binding: no API key, the from domain must be onboarded to Email Sending. */
 export function makeBindingSender({ binding, from, name = "SEO Autopilot" }) {
   return async ({ to, subject, text, html }) => {
@@ -105,12 +105,35 @@ export function makeBindingSender({ binding, from, name = "SEO Autopilot" }) {
   };
 }
 
+/** Email through Resend's HTTP API. from must be on a domain verified in Resend. */
 export function makeResendSender({ apiKey, from, fetchImpl = fetch }) {
   return async ({ to, subject, text, html }) => {
     const r = await fetchImpl("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from, to: [to], subject, text, html }) });
     if (!r.ok) throw new Error(`resend: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
   };
+}
+
+/**
+ * IndexNow (D94): submits changed pages, one request per host, and records what happened in a list the tick reports.
+ * Only for hosts behind the edge Worker (allowedHosts), since that is where the key file is served. 200 and 202 count
+ * as accepted; anything else is recorded, never thrown (indexing is a courtesy, not part of the change).
+ */
+export function makeIndexNow({ key, allowedHosts = null, fetchImpl = fetch, log = null }) {
+  const sent = [];
+  const submit = async (urls) => {
+    for (const s of submissions(urls, key, { allowedHosts })) {
+      let status = 0;
+      try {
+        const r = await fetchImpl(s.endpoint, { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(s.body) });
+        status = r.status;
+      } catch (e) { status = `error: ${String(e.message).slice(0, 80)}`; }
+      sent.push({ host: s.body.host, urls: s.body.urlList.length, status, ok: status === 200 || status === 202 });
+      if (log) log(`indexnow ${s.body.host}: ${s.body.urlList.length} url(s), ${status}`);
+    }
+  };
+  submit.sent = sent;
+  return submit;
 }
 
 /** The agent and its environment, created once and remembered in autopilot.runtime. */

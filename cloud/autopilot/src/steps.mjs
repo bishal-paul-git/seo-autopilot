@@ -9,6 +9,7 @@ import { overall } from "../../../src/analysis/scorecard.mjs";
 import { weeklyEmails, reportPeriod } from "../../../src/autopilot/report.mjs";
 import { resolveSettings } from "../../../src/autopilot/settings.mjs";
 import { fromRow } from "./tick.mjs";
+import { changedUrls } from "../../../src/autopilot/indexnow.mjs";
 
 const norm = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 
@@ -17,8 +18,10 @@ const norm = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
  * applierFor(site, jobId) -> { apply, undo }. A request on a paused site, a site without a write route, or a page that
  * changed since the proposal is refused with the reason; nothing is half-done.
  */
-export async function runActions({ db, items = [], readPagesFor, applierFor, now = () => new Date().toISOString() }) {
+export async function runActions({ db, items = [], readPagesFor, applierFor, submitUrls = null, now = () => new Date().toISOString() }) {
   const out = [];
+  // D94: tell IndexNow about pages whose live version changed (apply or undo). Best effort: never blocks the outcome.
+  const ping = async (changes) => { if (submitUrls) try { await submitUrls(changedUrls(changes)); } catch { /* reported by the adapter */ } };
   for (const it of items) {
     const done = (status, reason) => { out.push({ jobId: it.jobId, action: it.action, status, reason }); };
     try {
@@ -31,6 +34,7 @@ export async function runActions({ db, items = [], readPagesFor, applierFor, now
         await db.edgeUndoJob(it.jobId, reason);
         await db.markJob(it.jobId, { status: "undone", reason });
         await db.saveNotice({ kind: "change-undone", siteId: it.site.id, jobId: it.jobId, text: `${reason}: ${(it.changes || []).length} change(s) put back` });
+        await ping(it.changes);
         done("undone", reason); continue;
       }
       // apply
@@ -62,6 +66,7 @@ export async function runActions({ db, items = [], readPagesFor, applierFor, now
       await db.saveNotice({ kind: "change-applied", siteId: it.site.id, jobId: it.jobId, text: `${changes.length} change(s) applied on request: ${String(it.why || "").slice(0, 300)}` });
       const entry = entryFor({ jobId: it.jobId, type: it.type, status: "applied", appliedAt, changes, why: it.why });
       if (entry) await db.saveResult(entry, { jobId: it.jobId, siteId: it.site.id });
+      await ping(changes);
       done("applied");
     } catch (e) {
       try { await db.clearRequest(it.jobId, `not done: ${String(e.message).slice(0, 200)}`); } catch { /* reported below */ }
