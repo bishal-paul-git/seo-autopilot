@@ -12,3 +12,4 @@ cloud/portal/dist/
 cloud/portal/supabase/functions/scan/lib/
 docs/design/erudience-alignment/previews/*-full.png
 cloud/autopilot/edge-worker/dist/
+cloud/autopilot/runner-worker/dist/

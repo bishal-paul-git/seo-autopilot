@@ -4,7 +4,8 @@
 //   db:   { input() -> { global, sites: [{ site, settings, ledger, reports: { search_console, audit } }] },
 //           saveJob, saveNotice, saveResult, pauseSite   (the store runSite() writes through)
 //           pendingNotices() -> [{ id, siteId, kind, siteName, text, delivered_at }], markDelivered(ids) }
-//   run:  { readPages, agent, review, applier }          (as runJob() takes them; applier null = report-only everywhere)
+//   run:  { readPages, agent, review, applier }          (as runJob() takes them; applier null = report-only everywhere),
+//         or an async function (siteEntry) -> those, for adapters bound to one site
 //   send: async ({ to, subject, text, html }) -> void     optional; without it notices stay in the list (portal shows them)
 //
 // Order per tick: stop switch -> each site in turn (candidates from stored reports -> runSite) -> notice emails. At most
@@ -44,8 +45,11 @@ export function candidatesFrom(site, reports = {}) {
   return findCandidates({ siteUrl: site.url, insights: analyze({ rows }), audit: reports.audit || {}, searchPages: rows.length ? pagesInSearch(rows) : null, period: sc.from ? { from: sc.from, to: sc.to } : null });
 }
 
-export async function tick({ db, run, send = null, portalUrl = "", maxSites = 3, now = () => new Date().toISOString(), newId } = {}) {
-  const { global = {}, sites = [] } = await db.input();
+export async function tick({ db, run, send = null, portalUrl = "", maxSites = 3, maxJobs = Infinity, rotate = 0, now = () => new Date().toISOString(), newId } = {}) {
+  const { global = {}, sites: all = [] } = await db.input();
+  // rotate: start the round at a different site each tick, so with maxSites below the site count every site gets turns.
+  const k = all.length ? ((rotate % all.length) + all.length) % all.length : 0;
+  const sites = [...all.slice(k), ...all.slice(0, k)];
   const out = { at: now(), sites: [], stopped: null, emails: { sent: 0, failed: 0, skipped: 0 } };
   const g = fromRow(global);
   if (g.paused) out.stopped = g.pausedReason || "stop switch is on";
@@ -59,7 +63,8 @@ export async function tick({ db, run, send = null, portalUrl = "", maxSites = 3,
       ran++;
       let candidates;
       try { candidates = candidatesFrom(x.site, x.reports); } catch (e) { out.sites.push({ siteId: x.site.id, error: `candidates: ${e.message}` }); continue; }
-      const r = await runSite({ site: x.site, settings: s, candidates, ledger: x.ledger || emptyLedger(), store: db, run, now, ...(newId ? { newId } : {}) });
+      const deps = typeof run === "function" ? await run(x) : run; // per-site adapters (page reads and data search are site-bound)
+      const r = await runSite({ site: x.site, settings: s, candidates, ledger: x.ledger || emptyLedger(), store: db, run: deps, now, maxJobs, ...(newId ? { newId } : {}) });
       out.sites.push({ siteId: x.site.id, mode: s.mode, candidates: candidates.length, ran: r.ran, skipped: r.skipped.length, paused: r.paused });
     }
   }

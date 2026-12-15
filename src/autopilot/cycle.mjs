@@ -14,13 +14,14 @@ import { runJob, addToLedger } from "./runner.mjs";
 import { shouldPause, emptyLedger } from "./limits.mjs";
 import { entryFor } from "./results.mjs";
 
-export async function runSite({ site, settings: s, candidates = [], ledger = emptyLedger(), store, run, now = () => new Date().toISOString(), newId = () => crypto.randomUUID() }) {
+export async function runSite({ site, settings: s, candidates = [], ledger = emptyLedger(), store, run, now = () => new Date().toISOString(), newId = () => crypto.randomUUID(), maxJobs = Infinity }) {
   const out = { siteId: site.id, ran: [], skipped: [], paused: null, ledger };
   if (s.mode === "off") { out.skipped = candidates.map((c) => ({ candidate: c, reason: s.stoppedReason || "site is off" })); return out; }
   const plan = pickJobs(candidates, s, ledger, Date.parse(now()));
   out.skipped = plan.skipped;
   if (plan.pause) return pause(out, plan.pause);
-  for (const picked of plan.picked) {
+  // maxJobs: how many to run in this call (a scheduler tick must end within its time limit); the rest run next time.
+  for (const picked of plan.picked.slice(0, maxJobs)) {
     const job = { ...picked, id: newId() };
     const { record, delta, notices } = await runJob({ site, settings: s, job, now, ...run });
     record.evidence = job.evidence;

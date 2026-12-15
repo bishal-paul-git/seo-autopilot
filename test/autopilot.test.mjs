@@ -387,3 +387,100 @@ test("tick: notices go by email only with a recipient and a sender, and are mark
   const o2 = await tick({ db: quiet.db, run: harness({ reviewPass: false }).deps, send: async () => { throw new Error("must not send"); } });
   assert.ok(o2.emails.skipped >= 1 && quiet.pending.every((n) => !n.delivered_at));
 });
+
+// D92: the runner's real adapters, with fake fetch and a fake Anthropic client.
+import { makeDb, readPage, makeSearchData, makeResendSender, ensureAgent } from "../cloud/autopilot/src/adapters.mjs";
+
+test("runner adapters: db calls only RPCs with the service key and maps the ledger", async () => {
+  const calls = [];
+  const fetchImpl = async (u, o) => { calls.push({ u, o }); return new Response(JSON.stringify(u.endsWith("autopilot_runner_input") ? { global: {}, sites: [{ site: { id: "s" }, ledger: { jobsStarted: 2, aiUsd: "0.3", types: ["titles-meta"], pageChanges: [] } }] } : null)); };
+  const db = makeDb({ url: "https://p.supabase.co/", key: "k", fetchImpl });
+  const v = await db.input();
+  assert.deepEqual(v.sites[0].ledger, { jobsStarted: 2, aiUsd: 0.3, changes: 0, failures: 0, noticeJobs: 0, pageChanges: [] });
+  await db.saveJob({ jobId: "j" });
+  assert.equal(calls[1].u, "https://p.supabase.co/rest/v1/rpc/autopilot_save_job");
+  assert.equal(calls[1].o.headers.Authorization, "Bearer k");
+  assert.deepEqual(JSON.parse(calls[1].o.body), { p: { jobId: "j" } });
+  const bad = makeDb({ url: "https://p", key: "k", fetchImpl: async () => new Response("no", { status: 403 }) });
+  await assert.rejects(bad.pendingNotices(), /HTTP 403/);
+});
+
+test("runner adapters: page reads stay on the site; search, email and one-time agent setup", async () => {
+  const html = '<html><head><title>Old</title><meta name="description" content="D"><meta name="robots" content="noindex"></head><body><h1>Head</h1><p>Hello</p></body></html>';
+  let fetched = 0;
+  const f = async () => { fetched++; return new Response(html, { status: 200 }); };
+  const p = await readPage("https://www.example.com/a", "example.com", f);
+  assert.deepEqual([p.status, p.noindex, p.fields.title, p.fields.meta_description, p.fields.h1], [200, true, "Old", "D", "Head"]);
+  assert.equal((await readPage("https://evil.test/", "example.com", f)).status, 0);
+  assert.equal(fetched, 1, "other hosts are never fetched");
+  const s = await makeSearchData({ search_console: { pairs: [{ query: "boiler leeds", url: "https://example.com/a", clicks: 1, impressions: 50, position: 4 }] }, audit: { issues: [{ rule: "h1-missing", url: "https://example.com/b" }] } })("boiler");
+  assert.deepEqual([s.rows.length, s.findings.length], [1, 0]);
+  const sent = [];
+  await makeResendSender({ apiKey: "re", from: "A <a@x.test>", fetchImpl: async (u, o) => { sent.push(JSON.parse(o.body)); return new Response("{}"); } })({ to: "o@x.test", subject: "S", text: "t", html: "h" });
+  assert.deepEqual(sent[0].to, ["o@x.test"]);
+  const store = {}; let created = 0;
+  const db = { runtimeGet: async (k) => store[k] || null, runtimeSet: async (k, v) => { store[k] = v; } };
+  const client = { beta: { environments: { create: async () => { created++; return { id: "env_1" }; } }, agents: { create: async () => ({ id: "agent_1", version: 1 }) } } };
+  const a = await ensureAgent({ client, db, agent: {}, environment: {} });
+  const b = await ensureAgent({ client, db, agent: {}, environment: {} });
+  assert.deepEqual([a.agentId, b.environmentId, created], ["agent_1", "env_1", 1]);
+});
+
+test("tick: maxJobs runs only that many picked jobs in one tick", async () => {
+  const h = harness({ mode: "report-only" });
+  const r2 = { audit: { issues: [{ rule: "h1-missing", severity: "medium", url: "https://example.com/a" }, { rule: "jsonld-invalid", severity: "high", url: "https://example.com/b" }] } };
+  const { s, db } = tickDb([{ site: tsite, settings: { mode: "report-only", per_page_per_week: 10 }, reports: r2 }]);
+  const out = await tick({ db, run: async () => h.deps, maxJobs: 1 });
+  assert.equal(out.sites[0].ran.length, 1);
+  assert.equal(s.jobs.length, 1);
+});
+
+test("tick: rotate starts each round at a different site", async () => {
+  const h = harness({ mode: "report-only" });
+  const mk = (id) => ({ site: { ...tsite, id }, settings: { mode: "report-only" }, reports });
+  const order = async (rotate) => (await tick({ db: tickDb([mk("a"), mk("b"), mk("c")]).db, run: h.deps, maxSites: 1, rotate })).sites.find((x) => x.mode).siteId;
+  assert.deepEqual([await order(0), await order(1), await order(5)], ["a", "b", "c"]);
+});
+
+test("http client: paths, beta headers, paging and SSE", async () => {
+  const { makeHttpClient } = await import("../cloud/autopilot/src/http-client.mjs");
+  const calls = [];
+  const enc = new TextEncoder();
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    const u = new URL(url);
+    if (u.pathname.endsWith("/events/stream")) {
+      const chunks = ["event: x\ndata: {\"type\":\"a\",\"id\":\"1\"}\n\n", "data: {\"type\":\"b\",\"id\":\"2\"}\n\n"];
+      let i = 0;
+      return { ok: true, body: { getReader: () => ({ read: async () => (i < chunks.length ? { value: enc.encode(chunks[i++]), done: false } : { done: true }), cancel: async () => {} }) } };
+    }
+    if (u.pathname.endsWith("/events") && init.method === "GET") {
+      const page = u.searchParams.get("page");
+      return { ok: true, json: async () => (page ? { data: [{ id: "e2" }], next_page: null } : { data: [{ id: "e1" }], next_page: "p2" }) };
+    }
+    if (u.pathname === "/v1/messages") return { ok: true, json: async () => ({ model: "m", content: [] }) };
+    if (u.pathname === "/v1/agents") return { ok: false, status: 400, text: async () => "bad" };
+    return { ok: true, json: async () => ({ id: "s1" }) };
+  };
+  const c = makeHttpClient({ apiKey: "k", fetchImpl });
+  await c.beta.messages.create({ model: "m", betas: ["fb"], max_tokens: 1 });
+  assert.equal(calls[0].init.headers["anthropic-beta"], "fb");
+  assert.equal(JSON.parse(calls[0].init.body).betas, undefined);
+  await c.beta.sessions.create({ agent: "a" });
+  assert.equal(calls[1].init.headers["anthropic-beta"], "managed-agents-2026-04-01");
+  const ids = [];
+  for await (const ev of c.beta.sessions.events.list("s1")) ids.push(ev.id);
+  assert.deepEqual(ids, ["e1", "e2"]);
+  const types = [];
+  for await (const ev of await c.beta.sessions.events.stream("s1")) types.push(ev.type);
+  assert.deepEqual(types, ["a", "b"]);
+  await assert.rejects(() => c.beta.agents.create({ name: "x" }), /400/);
+});
+
+test("binding sender: Cloudflare Email Service message shape", async () => {
+  const { makeBindingSender } = await import("../cloud/autopilot/src/adapters.mjs");
+  const sent = [];
+  const send = makeBindingSender({ binding: { send: async (m) => { sent.push(m); return { messageId: "x" }; } }, from: "notices@example.com" });
+  await send({ to: "owner@example.com", subject: "S", text: "T" });
+  assert.deepEqual(sent[0], { from: { email: "notices@example.com", name: "SEO Autopilot" }, to: "owner@example.com", subject: "S", text: "T" });
+});
