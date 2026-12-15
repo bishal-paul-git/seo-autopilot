@@ -36,6 +36,8 @@ function fake(admin) {
     const send = (code, j) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(j)); };
     const u = new URL(req.url, "http://x");
     if (u.pathname === "/" || u.pathname === "/index.html") { res.writeHead(200, { "Content-Type": "text/html" }); return res.end(html.body); }
+    if (u.pathname === "/health") { calls.push({ fn: "runner_health" }); res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+      return res.end(JSON.stringify({ ok: true, missing: ["SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY", "GOOGLE_KEY_JSON"], email: "cloudflare", indexnow: true, sources: { crawlers: false, bing: true }, lastTickAt: null, note: "<img src=x onerror=\"window.__pwned=2\">" })); }
     if (u.pathname === "/auth/v1/token") return send(200, { access_token: "jwt", refresh_token: "r", expires_in: 3600, user: { email: "a@x.test" } });
     if (u.pathname.startsWith("/rest/v1/rpc/")) {
       const fn = u.pathname.split("/").pop(), b = JSON.parse(body || "{}"); calls.push({ fn, b });
@@ -58,7 +60,7 @@ async function open(t, admin) {
   const f = fake(admin);
   await new Promise((r) => f.server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${f.server.address().port}`, out = mkdtempSync(join(tmpdir(), "portal-ops-"));
-  build({ url: base, key: "sb_publishable_test", out }); f.html.body = readFileSync(join(out, "index.html"), "utf8");
+  build({ url: base, key: "sb_publishable_test", runnerUrl: base, out }); f.html.body = readFileSync(join(out, "index.html"), "utf8");
   const browser = await playwright.chromium.launch().catch(() => playwright.chromium.launch({ executablePath: "/opt/pw-browsers/chromium" }));
   t.after(async () => { await browser.close(); f.server.close(); });
   const page = await browser.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -125,3 +127,19 @@ test("alerts for what needs a person; agency owners set a daily budget per websi
   assert.equal(await page.locator('[data-budget="s2"]').count(), 0, "no budget button where the caller is not the owner");
   assert.deepEqual(errors, []);
 });
+
+test("platform admin (D103): the setup card shows which runner secrets are missing, by name only; agency members never see it", { skip: !playwright && "Playwright not installed" }, async (t) => {
+  const { page, calls, errors } = await open(t, true);
+  await page.waitForSelector('.card:has(h2:has-text("Autopilot setup"))');
+  const card = await page.textContent('.card:has(h2:has-text("Autopilot setup"))');
+  assert.match(card, /Idle: needs the database key/); assert.match(card, /Last run never/); assert.match(card, /4 to add/);
+  assert.match(card, /Database key SUPABASE_SERVICE_KEY[\s\S]*Missing[\s\S]*Bing BING_WEBMASTER_API_KEY[\s\S]*Set[\s\S]*Cloudflare Email[\s\S]*IndexNow[\s\S]*On/);
+  assert.match(card, /seo-autopilot-runner → Settings → Variables and Secrets/);
+  assert.equal(await page.evaluate(() => window.__pwned), undefined);
+  assert.ok(calls.some((c) => c.fn === "runner_health"));
+  assert.deepEqual(errors, []);
+  const member = await open(t, false);
+  assert.ok(!(await member.page.textContent("#page")).includes("Autopilot setup"));
+  assert.ok(!member.calls.some((c) => c.fn === "runner_health"), "agency members never call the runner");
+});
+

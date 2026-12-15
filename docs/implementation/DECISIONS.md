@@ -1336,3 +1336,6 @@ The owner approved emailing Hostinger from their Gmail and switching on the edge
 ## D102 (2026-12-15): keep the Meta forwarding permanently; match Meta's browser-style agent
 Hostinger says its automated-traffic limiter cannot be raised per site or plan, so `ORIGIN_UA_REWRITE=on` is the lasting fix while the sites stay on Hostinger. Meta also crawls with a browser-style agent that contains `meta-externalagent/1.1`; D101 only matched agents starting with it, so those requests still got 429. The match is now anywhere in the agent, still GET/HEAD only and only Meta's two AI agents. Tradeoff unchanged from D101: the edge presents a stated edge agent to the owner's own host for Meta's requests. Alternative if the owner prefers: move the sites to a host without this limiter.
 
+## D103 (2026-12-15): the portal shows what the hourly worker still needs
+The owner kept asking what is left; most of it is secrets on the runner. The runner's public `/health` already named missing secrets, so the portal now reads it (CORS) and shows a setup card to platform admins only. Names only, never values; the last tick's time is the only database value exposed. Alternative considered: store health in the database from the runner, rejected because the runner cannot write without the very key that is missing.
+

@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D103: setup card on Operations; code and deployment)
+- Code: runner `/health` (`cloud/autopilot/runner-worker/worker.mjs`, new exported `health()`) now adds `lastTickAt` (time only, read when the database key is set) and `Access-Control-Allow-Origin: *`; it still lists secret names, never values; `/run` and `/status` still need the token and send no CORS header. Portal (`cloud/portal/app/index.html`, `build.mjs`): new `PORTAL_RUNNER_URL` build setting and an "Autopilot setup" card on Operations for platform admins only: worker state (idle / running / not run in 2 h), each runner secret Set or Missing with what it switches on and where to add it, email and IndexNow. Agency members never call the runner.
+- Tests: new `cloud/autopilot/test/runner.test.mjs` (2); new Chromium case in `test/portal-ops.test.mjs` (admin sees the card with names only and escaped text; members neither see it nor call the runner). `npm test` 784/784; `cloud/autopilot` 16/16.
+- Deployment: `seo-autopilot-runner` PUT 11:27:47 UTC, 90,389 bytes sha256 73f4a716b7f134eea9602346123f17dd4dbc6c88d7e442a765a3ed7a0da512bd (bindings kept, RUNNER_TOKEN kept, cron `17 * * * *` unchanged); live `/health` sends the CORS header and `lastTickAt: null`. Portal published 11:29 UTC to seo.erudience.com (search.erudience.com serves the same file): live md5 22a10789… = build; previous kept as `previous-2026-12-15e.html` (200); Chromium load of the sign-in page 200 with no console errors. Staging file, bootstrap Worker and KV removed. Built with `PORTAL_RUNNER_URL=https://seo-autopilot-runner.contact-bishalpaul.workers.dev` plus the usual three settings.
+- Not checked live: the card itself as a signed-in platform admin (no admin session here).
+
 ## 2026-12-15 (D102: Meta's browser-style crawler unblocked too; Hostinger's reply; code and deployment)
 - Finding: after D101, Cloudflare analytics (erudience.com, 11:09-11:20 UTC) still showed 7 origin 429s, all from Meta's browser-style agent ("Mozilla/5.0 ... (compatible; meta-externalagent/1.1 ...)"), which the D101 match (agent starting with `meta-externalagent/`) missed. This also explains most of the "browser" 429s noted in D100.
 - Hostinger reply (AI agent, 11:07 UTC): no account restriction; their server-level rate limiter for automated traffic "from networks such as Meta" sits below .htaccess and "cannot be disabled or raised for an individual website or hosting plan". So the edge forwarding stays on.

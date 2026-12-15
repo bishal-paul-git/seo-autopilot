@@ -1124,7 +1124,37 @@ async function loadOps() {
   const [overview, health, gsc, alerts] = await Promise.all([rpc("agency_overview").catch((e) => ({ error: e.message })), rpc("platform_health", { p_days: 1 }).catch((e) => (/not allowed/i.test(e.message) ? null : { error: e.message })), rpc("gsc_sites").catch(() => null), rpc("ops_alerts").catch((e) => ({ error: e.message }))]);
   const [googleConflicts, invites] = Array.isArray(gsc) ? await Promise.all([rpc("google_conflicts").catch(() => null), rpc("invite_requests_list").catch(() => null)]) : [null, null]; // D56, D59: platform admins
   const quality = await rpc("agency_quality", { p_days: 7 }).catch(() => null); // D67: before the migration, simply not shown
-  OPS = { overview, health, gsc, alerts, googleConflicts, invites, quality }; // health, gsc and invites are null for everyone who is not a platform admin
+  const runner = Array.isArray(gsc) ? await loadRunner() : null; // D103: platform admins only
+  OPS = { overview, health, gsc, alerts, googleConflicts, invites, quality, runner }; // health, gsc and invites are null for everyone who is not a platform admin
+}
+// D103: the new system's hourly worker reports which of its secrets are set (names only) and when it last ran.
+async function loadRunner() {
+  if (!CFG.runnerUrl) return null;
+  try { const r = await fetch(`${CFG.runnerUrl}/health`, { cache: "no-store" }); return r.ok ? await r.json() : { error: `answered ${r.status}` }; }
+  catch (e) { return { error: "could not be reached" }; }
+}
+const RUNNER_WHERE = "Cloudflare → Workers &amp; Pages → seo-autopilot-runner → Settings → Variables and Secrets → Add, type Secret.";
+const RUNNER_ITEMS = [
+  ["SUPABASE_SERVICE_KEY", "Database key", "Switches the hourly worker on: nothing runs or sends without it. Supabase → Project settings → API keys → secret key."],
+  ["ANTHROPIC_API_KEY", "AI key", "The AI jobs (report-only sites get proposals; nothing changes on a site without its mode allowing it)."],
+  ["GOOGLE_KEY_JSON", "Google key", "Search Console results of applied changes and the 14-day watch. The same service account JSON as the live system."],
+  ["CF_ANALYTICS_TOKEN", "Crawler visits", "Weekly search-engine and AI-assistant visits, and same-day crawler alerts. A Cloudflare API token with Zone · Read and Analytics · Read."],
+  ["BING_WEBMASTER_API_KEY", "Bing", "Weekly Bing clicks, impressions and crawl errors. Bing Webmaster Tools → Settings → API access."],
+];
+function runnerCard(h) {
+  if (!h) return "";
+  const head = '<div class="ch"><h2>Autopilot setup</h2><p>Platform admins only</p></div>';
+  if (h.error) return `<div class="card">${head}<p class="xs muted" style="margin:0">The hourly worker ${esc(h.error)}. Nothing is lost: the live system above keeps running.</p></div>`;
+  const miss = new Set(h.missing || []), src = h.sources || {};
+  const has = { CF_ANALYTICS_TOKEN: !!src.crawlers, BING_WEBMASTER_API_KEY: !!src.bing };
+  const set = (k) => (k in has ? has[k] : !miss.has(k));
+  const fresh = h.lastTickAt && Date.now() - Date.parse(h.lastTickAt) < 2 * 3600e3;
+  const state = !set("SUPABASE_SERVICE_KEY") ? ["Idle: needs the database key", "warn"] : fresh ? ["Running", "ok"] : ["Not run in the last 2 hours", "warn"];
+  const todo = RUNNER_ITEMS.filter(([k]) => !set(k)).length;
+  return `<div class="card pad0">${head}<p class="xs muted" style="margin:0;padding:0 16px 8px">The new system's hourly worker: <span class="pill ${state[1]}"><i></i>${state[0]}</span> Last run ${esc(ago(h.lastTickAt))}. ${todo ? `${fmt(todo)} to add. Where: ${RUNNER_WHERE} Only names are shown here, never values.` : "Every secret is set."}</p>
+    <div class="list">${RUNNER_ITEMS.map(([k, name, why]) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${name} <code class="xs">${k}</code></div><div class="s">${why}</div></div><span class="pill ${set(k) ? "ok" : "warn"}"><i></i>${set(k) ? "Set" : "Missing"}</span></div>`).join("")}
+    <div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">Email</div><div class="s">Notices and the Monday email.</div></div><span class="pill ${h.email ? "ok" : "warn"}"><i></i>${h.email ? (h.email === "cloudflare" ? "Cloudflare Email" : "Resend") : "Not set"}</span></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">IndexNow</div><div class="s">Pages a change touched are sent to Bing and other IndexNow engines.</div></div><span class="pill ${h.indexnow ? "ok" : "warn"}"><i></i>${h.indexnow ? "On" : "Off"}</span></div></div></div>`;
 }
 const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 // D67: how often an AI report needed a person, this week against the week before.
@@ -1161,7 +1191,7 @@ function pOps() {
   <div class="card pad0"><div class="ch"><h2>Websites</h2></div><div class="list">${o.map((s) => { const p = STRAT_PILL[s.strategy] || ["No strategy yet", ""]; return `<div class="row" style="flex-wrap:wrap;gap:8px">
     <div style="flex:1;min-width:200px"><div class="t"><a href="#/s/${esc(s.id)}/god">${esc(s.name)}</a></div><div class="s">${esc(host(s.url))} · planned ${esc(ago(s.lastPlanned))}${s.lastError ? ` · <span style="color:var(--bad,#c33)">${esc(s.lastError)}</span>` : ""}</div></div>
     <span class="pill ${p[1]}">${p[0]}</span>${Number(s.waiting) ? `<span class="pill warn">${fmt(s.waiting)} waiting</span>` : ""}${Number(s.requests) ? `<span class="pill info"><a href="#/s/${esc(s.id)}/requests">${fmt(s.requests)} requests</a></span>` : ""}${Number(s.escalated) ? `<span class="pill bad">${fmt(s.escalated)} stuck</span>` : ""}${s.status === "paused" ? '<span class="pill">paused</span>' : ""}<span class="xs muted">${usd(s.spendMonth)} this month · ${usd(s.spendLastMonth || 0)} last month · budget ${s.budgetUsd != null ? `${usd(s.budgetUsd)}/day` : `default${s.appliedBudgetUsd != null ? ` (${usd(s.appliedBudgetUsd)}/day)` : ""}`}</span>${s.canSetBudget ? `<button class="btn" data-budget="${esc(s.id)}" data-current="${s.budgetUsd ?? ""}">Daily budget</button>` : ""}</div>`; }).join("") || '<div class="empty">No websites yet.</div>'}</div></div>`;
-  html += qualityCard(OPS.quality) + usageCard();
+  html += runnerCard(OPS.runner) + qualityCard(OPS.quality) + usageCard();
   if (h?.error) html += `<div class="card"><div class="ch"><h2>Scheduler (platform)</h2></div>${failNote("The scheduler's health", h.error)}</div>`;
   else if (h) {
     const c = h.control || {}, u = h.usage || {}, pct = ((Number(u.invocations || 0) / 100000) * 100).toFixed(2);

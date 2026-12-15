@@ -88,6 +88,12 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
   return out;
 }
 
+export async function health(env, { db = env.SUPABASE_SERVICE_KEY ? makeDb({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY }) : null } = {}) {
+  const last = db ? await db.runtimeGet("last_tick").catch(() => null) : null;
+  return { ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings", indexnow: !!env.INDEXNOW_KEY,
+    sources: { crawlers: !!env.CF_ANALYTICS_TOKEN, bing: !!env.BING_WEBMASTER_API_KEY }, lastTickAt: last?.at || null };
+}
+
 const sourceFetchers = (env) => ({
   crawlers: env.CF_ANALYTICS_TOKEN ? makeCrawlerFetcher({ token: env.CF_ANALYTICS_TOKEN }) : null,
   bing: env.BING_WEBMASTER_API_KEY ? makeBingFetcher({ key: env.BING_WEBMASTER_API_KEY }) : null,
@@ -104,9 +110,10 @@ export default {
   async scheduled(_event, env, ctx) { ctx.waitUntil(runOnce(env).catch((e) => console.log("tick failed", e.message))); },
   async fetch(req, env) {
     const u = new URL(req.url);
-    const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings", indexnow: !!env.INDEXNOW_KEY,
-      sources: { crawlers: !!env.CF_ANALYTICS_TOKEN, bing: !!env.BING_WEBMASTER_API_KEY } });
+    const json = (v, status = 200, extra = {}) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
+    // D103: /health names which secrets are set (never their values) and when the last tick ran; any origin may read
+    // it, so the portal's setup card can show what is still missing.
+    if (u.pathname === "/health") return json(await health(env), 200, { "Access-Control-Allow-Origin": "*" });
     const authed = env.RUNNER_TOKEN && req.headers.get("authorization") === `Bearer ${env.RUNNER_TOKEN}`;
     if (!authed) return json({ error: "not allowed" }, 403);
     if (u.pathname === "/run" && req.method === "POST") return json(await runOnce(env));
