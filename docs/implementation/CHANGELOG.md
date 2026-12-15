@@ -2,6 +2,10 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D100: checks only; documentation)
+- Cloudflare: seo-god Workers Builds triggers list is empty (owner disconnected the Git build).
+- Meta AI after the crawler cache: origin still answers 429 (10:16-11:30 UTC, 40 of 56 fetches). Probe from this container: `meta-externalagent/1.1` → 429 on erudience.com, excelerrorfinder.com, audioscriptor.com; Googlebot, GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Applebot, Amazonbot, CCBot, Bytespider, facebookexternalhit, meta-externalfetcher and a browser → 200. Origin 429s for browser user agents also seen over 24 h (about 250, source unclear: could be scrapers with browser user agents). erudience.com `.htaccess` read: no user-agent rule. No code change.
+
 ## 2026-12-15 (D99: same-day crawler alerts; code, migration and deployment)
 - Code: `src/autopilot/sources.mjs` (`crawlerAlerts`, thresholds `ALERT_MIN_HITS` 20, `ALERT_REFUSED_SHARE` 0.2); `src/autopilot/notices.mjs` (urgent kind `crawler-alert`); `cloud/autopilot/src/sources.mjs` (the sources step saves one notice per site with alerts); `cloud/autopilot/supabase/0010_crawler_alert_notice.sql` + `check-crawler-alert-local.sql`; test in `test/autopilot.test.mjs`.
 - Checks: `npm test` 783/783 (first run: Chromium flake "SEO God console: a clear message before the database update is applied", passed alone 3/3); `cloud/autopilot` 13/13; local Postgres: crawler-alert saved and pending, unknown kind refused.
