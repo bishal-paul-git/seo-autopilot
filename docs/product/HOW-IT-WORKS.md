@@ -24,6 +24,8 @@ Urgent notices (an undo, an error, a pause) are emailed the same day to the webs
 
 **Search engines (D94, deployed 2026-12-15):** when a change goes live or is undone, its pages are sent to IndexNow (Bing, Yandex, Seznam, Naver re-read them within days). The key file is served by the Cloudflare edge on every connected website, so nothing is added to the site. Google does not use IndexNow; it still finds changes through the sitemap and links.
 
+**Crawler alerts (D99):** when the weekly crawler refresh shows a search engine or AI assistant being refused on a fifth or more of its fetches (at least 20), Google or Bing getting server errors, or Google not visiting at all, the site's notice address gets an email the same day.
+
 **Weekly email (D98):** each site's block also shows crawler visits by search engines and AI assistants and Bing clicks and impressions, with refused fetches, error pages and crawlers not seen for agency staff only.
 
 **Crawler cache (D97, deployed 2026-12-15):** search engines and AI assistants are served a kept copy of public pages by the edge for 10 minutes, and the last good copy when the website's host refuses them (429) or fails. People always get the website itself, and the system's changes are applied to every copy. Turn it off with the edge Worker variable `CRAWL_CACHE=off`.

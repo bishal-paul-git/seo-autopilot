@@ -4,7 +4,8 @@
 // the system's notice list only.
 
 // Sent the same day, one email per notice: a change was undone, a job broke, a site or everything was paused.
-export const URGENT = ["change-undone", "job-error", "site-paused", "stop-switch"];
+// D99: crawler-alert (a search engine or AI assistant is being refused) is urgent too: it costs visibility every day.
+export const URGENT = ["change-undone", "job-error", "site-paused", "stop-switch", "crawler-alert"];
 // Auto + notice changes are told the same day too, but together: one email listing the day's changes.
 export const BATCHED = ["change-applied"];
 
@@ -17,6 +18,7 @@ const LABEL = {
   "site-paused": "A site was paused",
   "stop-switch": "The stop switch changed",
   "change-applied": "Change made (Auto + notice)",
+  "crawler-alert": "Crawlers are being refused",
 };
 const clean = (s, n = 2000) => String(s ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").slice(0, n);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

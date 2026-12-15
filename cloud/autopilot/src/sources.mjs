@@ -3,7 +3,7 @@
 // the network. Keys are Worker secrets of the user's own accounts: CF_ANALYTICS_TOKEN (a Cloudflare API token with
 // Zone: Read and Analytics: Read) and BING_WEBMASTER_API_KEY (Bing Webmaster Tools → Settings → API access).
 
-import { crawlerReport, bingReport, dueSources, lastWeek } from "../../../src/autopilot/sources.mjs";
+import { crawlerReport, bingReport, dueSources, lastWeek, crawlerAlerts } from "../../../src/autopilot/sources.mjs";
 
 const CF_API = "https://api.cloudflare.com/client/v4";
 const BING_API = "https://ssl.bing.com/webmaster/api.svc/json";
@@ -76,6 +76,11 @@ export async function sourcesStep({ db, sites, fetchers, maxSites = 2, now = () 
       } catch (e) { value = { error: String(e.message || e).slice(0, 300) }; }
       await db.saveSiteData(x.site.id, s, { ...value, fetchedAt: now() });
       done[s] = value.error ? "error" : value.missing ? "missing" : "ok";
+      // D99: refused crawlers are told the same day (an urgent notice), not only in Monday's email.
+      const alerts = s === "crawlers" && done[s] === "ok" ? crawlerAlerts(value) : [];
+      if (alerts.length && db.saveNotice) {
+        try { await db.saveNotice({ siteId: x.site.id, kind: "crawler-alert", text: alerts.join(" ") }); done.alerts = alerts.length; } catch { done.alerts = "not saved"; }
+      }
     }
     out.push({ siteId: x.site.id, ...done });
   }

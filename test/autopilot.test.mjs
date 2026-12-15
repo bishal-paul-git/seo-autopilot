@@ -784,3 +784,32 @@ test("weekly email (D98): crawler and Bing lines; clients see totals only; old o
   const [mail] = weeklyEmails([{ site: { id: "s", name: "Acme" }, settings: { mode: "report-only" }, to: "o@example.com", siteData }], { now });
   assert.match(mail.text, /Search engines and AI assistants/); assert.match(mail.html, /• Most active: Meta AI 993/);
 });
+
+test("crawler alerts (D99): refused crawlers become a same-day urgent notice; quiet weeks send nothing", async () => {
+  const { crawlerAlerts } = await import("../src/autopilot/sources.mjs");
+  const { emailsFor, URGENT } = await import("../src/autopilot/notices.mjs");
+  const { sourcesStep } = await import("../cloud/autopilot/src/sources.mjs");
+  const rep = { from: "2026-12-08", to: "2026-12-15", notSeen: [],
+    crawlers: [{ bot: "Meta AI", kind: "ai", hits: 993, "4xx": 614, "5xx": 2 }, { bot: "Ahrefs", kind: "seo-tool", hits: 73, "4xx": 40 },
+      { bot: "Google", kind: "search", hits: 393, "4xx": 2, "5xx": 3 }, { bot: "Claude", kind: "ai", hits: 11, "4xx": 4 }],
+    errorPaths: [{ status: 429, path: "/a", bots: ["Meta AI"] }, { status: 404, path: "/x", bots: ["Google"] }] };
+  const a = crawlerAlerts(rep);
+  assert.equal(a.length, 2);
+  assert.match(a[0], /^Meta AI was refused or got an error on 616 of 993 fetches \(62%\) from 2026-12-08 to 2026-12-15, for example 429 \/a\.$/);
+  assert.match(a[1], /^Google got a server error \(5xx\) on 3 fetches/);
+  // Ahrefs is not an audience; Claude had too few fetches to judge
+  assert.ok(!a.some((x) => /Ahrefs|Claude/.test(x)));
+  assert.deepEqual(crawlerAlerts({ ...rep, crawlers: [{ bot: "Google", hits: 400, "4xx": 3 }] }), []);
+  assert.match(crawlerAlerts({ ...rep, crawlers: [{ bot: "Bing", hits: 40 }], notSeen: ["Google"] })[0], /Google did not fetch any page/);
+  assert.deepEqual(crawlerAlerts({ missing: "not on Cloudflare" }), []);
+  assert.ok(URGENT.includes("crawler-alert"));
+  const mails = emailsFor([{ id: 1, kind: "crawler-alert", siteName: "Acme", text: a.join(" ") }], { notify: { channel: "email", to: "o@example.com" } });
+  assert.equal(mails.length, 1); assert.match(mails[0].subject, /Crawlers are being refused on Acme/);
+  // the weekly step saves one notice per site with alerts, and none for a healthy site
+  const notes = [];
+  const db = { saveSiteData: async () => {}, saveNotice: async (n) => notes.push(n) };
+  const sites = [{ site: { id: "s1", host: "a.test", url: "https://a.test/" }, siteData: {} }, { site: { id: "s2", host: "b.test", url: "https://b.test/" }, siteData: {} }];
+  const out = await sourcesStep({ db, sites, fetchers: { crawlers: async (h) => (h === "a.test" ? rep : { ...rep, crawlers: [{ bot: "Google", hits: 50 }] }) }, now: () => "2026-12-15T10:00:00Z" });
+  assert.deepEqual(out, [{ siteId: "s1", crawlers: "ok", alerts: 2 }, { siteId: "s2", crawlers: "ok" }]);
+  assert.equal(notes.length, 1); assert.equal(notes[0].kind, "crawler-alert"); assert.equal(notes[0].siteId, "s1");
+});

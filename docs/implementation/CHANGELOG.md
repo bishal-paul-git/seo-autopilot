@@ -2,6 +2,11 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D99: same-day crawler alerts; code, migration and deployment)
+- Code: `src/autopilot/sources.mjs` (`crawlerAlerts`, thresholds `ALERT_MIN_HITS` 20, `ALERT_REFUSED_SHARE` 0.2); `src/autopilot/notices.mjs` (urgent kind `crawler-alert`); `cloud/autopilot/src/sources.mjs` (the sources step saves one notice per site with alerts); `cloud/autopilot/supabase/0010_crawler_alert_notice.sql` + `check-crawler-alert-local.sql`; test in `test/autopilot.test.mjs`.
+- Checks: `npm test` 783/783 (first run: Chromium flake "SEO God console: a clear message before the database update is applied", passed alone 3/3); `cloud/autopilot` 13/13; local Postgres: crawler-alert saved and pending, unknown kind refused.
+- Deployment: migration `autopilot_0010_crawler_alert_notice` applied; runner PUT 10:38:18 UTC, 90,113 bytes sha256 f91a073561a2fe15c4c53a127bf19d596565f560b19585e67bd690ac68c17bf5; temporary file (204), bootstrap Worker and KV removed; `/health` ok, `/run` 403.
+
 ## 2026-12-15 (D98: free sources in the weekly email; code, migration and deployment)
 - Code: `src/autopilot/report.mjs` (`sourceLines`, `siteWeek` takes `siteData`); `cloud/autopilot/src/steps.mjs` (weekly step passes site data); `cloud/autopilot/supabase/0009_weekly_sources.sql` + `check-weekly-sources-local.sql`; test in `test/autopilot.test.mjs`.
 - Checks: `npm test` 782/782; `cloud/autopilot` 13/13; local Postgres 16 chain check-local → check-weekly-sources-local (Bing totals carried, Bing query list not, signed-in role refused; the other "must fail" lines failed as intended).

@@ -74,6 +74,31 @@ export function crawlerReport(groups = [], { from = null, to = null, sampled = f
   };
 }
 
+// D99: what in a crawler report is worth telling the agency the same day rather than in Monday's email. Only crawlers
+// that matter for search and AI answers; only clear signals over the 7 days, so a quiet week sends nothing.
+const ALERT_BOTS = ["Google", "Bing", "ChatGPT", "Claude", "Perplexity", "Gemini / Google AI", "Meta AI", "Apple", "DuckDuckGo"];
+export const ALERT_MIN_HITS = 20; // fewer fetches than this is too little to judge a refusal rate
+export const ALERT_REFUSED_SHARE = 0.2; // a fifth or more of a crawler's fetches refused or failed
+
+/** Plain-English alerts for a crawler report (crawlerReport output), [] when nothing needs telling. */
+export function crawlerAlerts(report) {
+  if (!report || !Array.isArray(report.crawlers) || report.error || report.missing) return [];
+  const out = [];
+  for (const c of report.crawlers) {
+    if (!ALERT_BOTS.includes(c.bot)) continue;
+    const bad = (Number(c["4xx"]) || 0) + (Number(c["5xx"]) || 0), hits = Number(c.hits) || 0;
+    if (hits >= ALERT_MIN_HITS && bad / hits >= ALERT_REFUSED_SHARE) {
+      const paths = (report.errorPaths || []).filter((e) => (e.bots || []).includes(c.bot)).slice(0, 3).map((e) => `${e.status} ${e.path}`);
+      out.push(`${c.bot} was refused or got an error on ${bad} of ${hits} fetches (${Math.round((bad / hits) * 100)}%) from ${report.from} to ${report.to}${paths.length ? `, for example ${paths.join(", ")}` : ""}.`);
+    } else if ((c.bot === "Google" || c.bot === "Bing") && (Number(c["5xx"]) || 0) >= 3) {
+      out.push(`${c.bot} got a server error (5xx) on ${c["5xx"]} fetches from ${report.from} to ${report.to}.`);
+    }
+  }
+  const total = report.crawlers.reduce((a, c) => a + (Number(c.hits) || 0), 0);
+  if ((report.notSeen || []).includes("Google") && total >= ALERT_MIN_HITS) out.push(`Google did not fetch any page from ${report.from} to ${report.to}, while other crawlers did.`);
+  return out;
+}
+
 // Bing's JSON API wraps dates as "/Date(1700000000000)/" or "/Date(1700000000000-0800)/".
 export const bingDate = (v) => { const m = /\/Date\((-?\d+)/.exec(String(v || "")); return m ? new Date(Number(m[1])).toISOString().slice(0, 10) : null; };
 const n0 = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
