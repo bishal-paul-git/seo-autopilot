@@ -48,6 +48,8 @@ export function makeDb({ url, key, fetchImpl = fetch }) {
     weeklyInput: (from, to) => rpc("autopilot_weekly_input", { p_from: from, p_to: to }),
     reportsSent: (from) => rpc("autopilot_reports_sent", { p_from: from }),
     reportSent: (m) => rpc("autopilot_report_sent", { p_from: m.period.from, p_to: m.period.to, p_recipient: m.to, p_sites: m.siteIds, p_subject: m.subject }),
+    // D96: free data sources (0008).
+    saveSiteData: (siteId, source, value) => rpc("autopilot_save_site_data", { p_site: siteId, p_source: source, p_value: value }),
   };
 }
 
@@ -85,20 +87,40 @@ export function makeSeriesFetcher({ getToken, fetchImpl = fetch, api = "https://
   };
 }
 
-/** search_site_data: matching Search Console rows and crawl findings from the stored reports. */
-export function makeSearchData(reports = {}) {
+/**
+ * search_site_data: everything stored about the site that mentions the phrase: Search Console query/page rows, Bing
+ * rows, GA4 visits per landing page, Google's index status, phone speed, crawl findings, and which search engines and
+ * AI assistants fetched the page last week. siteData: the runner's sources (D96), { crawlers, bing }.
+ */
+export function makeSearchData(reports = {}, siteData = {}) {
+  const pathOf = (u) => { try { return new URL(u).pathname; } catch { return null; } };
   return async (query) => {
     const q = String(query || "").toLowerCase().trim();
     if (!q) return { rows: [], findings: [] };
-    const rows = (reports.search_console?.pairs || []).filter((r) => `${r.query} ${r.url}`.toLowerCase().includes(q)).slice(0, 25)
+    const has = (...v) => v.join(" ").toLowerCase().includes(q);
+    const rows = (reports.search_console?.pairs || []).filter((r) => has(r.query, r.url)).slice(0, 25)
       .map((r) => ({ query: r.query, page: r.url, clicks: r.clicks || 0, impressions: r.impressions || 0, position: r.position }));
-    const findings = (reports.audit?.issues || []).filter((i) => `${i.rule} ${i.url} ${i.detail || ""}`.toLowerCase().includes(q)).slice(0, 25)
+    const findings = (reports.audit?.issues || []).filter((i) => has(i.rule, i.url, i.detail || "")).slice(0, 25)
       .map((i) => ({ rule: i.rule, severity: i.severity, url: i.url, detail: String(i.detail || "").slice(0, 200) }));
-    return { period: reports.search_console?.from ? `${reports.search_console.from} to ${reports.search_console.to}` : null, rows, findings };
+    const out = { period: reports.search_console?.from ? `${reports.search_console.from} to ${reports.search_console.to}` : null, rows, findings };
+    const bing = siteData.bing;
+    if (bing?.queries || bing?.pages) out.bing = { period: bing.from ? `${bing.from} to ${bing.to}` : null,
+      queries: (bing.queries || []).filter((r) => has(r.query)).slice(0, 15), pages: (bing.pages || []).filter((r) => has(r.url)).slice(0, 10) };
+    const qPath = pathOf(q); // a full address matches GA4's landing-page path
+    const visits = (reports.analytics?.pages || []).filter((p) => has(p.path) || (qPath && p.path === qPath)).slice(0, 10);
+    if (visits.length) out.visits = { source: "Google Analytics", period: `${reports.analytics.from} to ${reports.analytics.to}`, pages: visits };
+    const index = Object.entries(reports.inspect?.results || {}).filter(([u]) => has(u)).slice(0, 10)
+      .map(([url, r]) => ({ url, coverage: r.coverage, verdict: r.verdict, lastCrawl: r.lastCrawl || null }));
+    if (index.length) out.indexStatus = index;
+    const speed = (reports.speed?.pages || []).filter((p) => has(p.url) && !p.error).slice(0, 5);
+    if (speed.length) out.speed = { device: "phone", pages: speed };
+    const errs = (siteData.crawlers?.errorPaths || []).filter((e) => has(e.path)).slice(0, 10);
+    if (errs.length) out.crawlerErrors = errs;
+    if (/crawler|bot|ai assistant|chatgpt|perplexity|claude/.test(q) && siteData.crawlers?.crawlers) out.crawlers = { period: `${siteData.crawlers.from} to ${siteData.crawlers.to}`, totals: siteData.crawlers.totals, crawlers: siteData.crawlers.crawlers.slice(0, 15), notSeen: siteData.crawlers.notSeen };
+    return out;
   };
 }
 
-/** Cloudflare Email Service through the Worker's send_email binding: no API key, the from domain must be onboarded to Email Sending. */
 export function makeBindingSender({ binding, from, name = "SEO Autopilot" }) {
   return async ({ to, subject, text, html }) => {
     await binding.send({ from: { email: from, name }, to, subject, text, ...(html ? { html } : {}) });

@@ -26,7 +26,7 @@ export const TOOLS = [
   { type: "agent_toolset_20260401", default_config: { enabled: false, permission_policy: { type: "auto" } } },
   { type: "custom", name: "read_page", description: "Read the current text and SEO fields of one page of the job's website. Read-only. Only addresses on the job's own site are answered.",
     input_schema: { type: "object", additionalProperties: false, required: ["url"], properties: { url: { type: "string" } } }, permission_policy: { type: "auto" } },
-  { type: "custom", name: "search_site_data", description: "Search the job's website data (Search Console queries and pages, crawl findings) for a phrase. Read-only.",
+  { type: "custom", name: "search_site_data", description: "Search the job's website data for a phrase or a page address: Google Search Console and Bing queries and pages, Google Analytics visits per landing page, Google's index status, phone speed, crawl findings, and crawler errors. Ask for 'crawlers' to see which search engines and AI assistants fetched the site last week. Read-only.",
     input_schema: { type: "object", additionalProperties: false, required: ["query"], properties: { query: { type: "string" } } }, permission_policy: { type: "auto" } },
   { type: "custom", name: "submit_change", description: "Hand back the proposed change for automatic checks. Changes nothing on the site. Call once, at the end.",
     input_schema: RESULT_SCHEMA, permission_policy: { type: "auto" } },

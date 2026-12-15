@@ -640,3 +640,88 @@ test("actions: applied and undone pages are sent to IndexNow; a failed live chec
   out = await runActions({ db: fakeStepsDb(), items: [proposal()], readPagesFor, applierFor: noApply, submitUrls });
   assert.equal(out[0].status, "undone"); assert.equal(pinged.length, 2);
 });
+
+test("sources: crawlers by user agent and status, Bing rows summed, due once a week or a day after a failure", async () => {
+  const { classifyBot, crawlerReport, bingReport, bingDate, dueSources, lastWeek } = await import("../src/autopilot/sources.mjs");
+  assert.deepEqual(classifyBot("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"), { name: "Google", kind: "search" });
+  assert.deepEqual(classifyBot("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0)"), { name: "Claude", kind: "ai" });
+  assert.equal(classifyBot("Mozilla/5.0 (Windows NT 10.0) Chrome/150"), null);
+  const r = crawlerReport([
+    { count: 120, dimensions: { userAgent: "Googlebot/2.1", edgeResponseStatus: 200 } },
+    { count: 7, dimensions: { userAgent: "Googlebot/2.1", edgeResponseStatus: 404, clientRequestPath: "/old" } },
+    { count: 9, dimensions: { userAgent: "PerplexityBot/1.0", edgeResponseStatus: 200 } },
+    { count: 40, dimensions: { userAgent: "AhrefsBot/7.0", edgeResponseStatus: 404, clientRequestPath: "/x" } },
+    { count: 500, dimensions: { userAgent: "Mozilla/5.0 Chrome", edgeResponseStatus: 200 } },
+  ], { from: "2026-12-08", to: "2026-12-14" });
+  assert.deepEqual(r.totals, { search: 127, ai: 9, seoTools: 40 });
+  assert.equal(r.crawlers[0].bot, "Google"); assert.equal(r.crawlers[0]["4xx"], 7);
+  assert.deepEqual(r.errorPaths, [{ status: 404, path: "/old", hits: 7, bots: ["Google"] }]); // SEO tools' errors are not the site's problem
+  assert.deepEqual(r.notSeen, ["Bing", "ChatGPT", "Claude"]);
+  assert.equal(bingDate("/Date(1765152000000-0800)/"), "2025-12-08");
+  const b = bingReport({
+    queries: { d: [{ Query: "Excel Fix", Clicks: 2, Impressions: 10, AvgImpressionPosition: 4, Date: "/Date(1765152000000)/" }, { Query: "excel fix", Clicks: 1, Impressions: 30, AvgImpressionPosition: 8, Date: "/Date(1765756800000)/" }, { Query: "other", Clicks: 0, Impressions: 5, AvgImpressionPosition: 20, Date: "/Date(1765756800000)/" }] },
+    pages: { d: [{ Query: "https://a.test/x", Clicks: 3, Impressions: 40, AvgImpressionPosition: 7 }] },
+    crawl: { d: [{ Date: "/Date(1765152000000)/", CrawledPages: 5, CrawlErrors: 1, InIndex: 30 }, { Date: "/Date(1765238400000)/", CrawledPages: 6, CrawlErrors: 0, InIndex: 31 }] },
+  });
+  assert.deepEqual(b.queries[0], { query: "excel fix", clicks: 3, impressions: 40, position: 7 });
+  assert.deepEqual(b.totals, { clicks: 3, impressions: 45 });
+  assert.equal(b.pages[0].url, "https://a.test/x");
+  assert.equal(b.crawl.inIndex, 31); assert.equal(b.crawl.crawledLast7Days, 11); assert.equal(b.crawl.errorsLast7Days, 1);
+  const now = "2026-12-15T10:00:00Z";
+  assert.deepEqual(dueSources({}, ["crawlers", "bing"], now), ["crawlers", "bing"]);
+  assert.deepEqual(dueSources({ crawlers: { fetchedAt: "2026-12-12T10:00:00Z" }, bing: { fetchedAt: "2026-12-13T10:00:00Z", error: "HTTP 500" } }, ["crawlers", "bing"], now), ["bing"]);
+  assert.deepEqual(dueSources({ crawlers: { fetchedAt: "2026-12-14T20:00:00Z", missing: "not on Cloudflare" } }, ["crawlers"], now), []);
+  assert.deepEqual(lastWeek(now), { from: "2026-12-08", to: "2026-12-15", since: "2026-12-08T10:00:00Z", until: "2026-12-15T10:00:00Z" });
+});
+
+test("sources step: fetches due sources for at most 2 sites, stores errors and missing sites, never throws", async () => {
+  const { sourcesStep, makeCrawlerFetcher, makeBingFetcher } = await import("../cloud/autopilot/src/sources.mjs");
+  const saved = [];
+  const db = { saveSiteData: async (id, s, v) => saved.push([id, s, v]) };
+  const sites = ["a", "b", "c"].map((id) => ({ site: { id, host: `${id}.test`, url: `https://${id}.test/` }, siteData: {} }));
+  sites[0].siteData = { crawlers: { fetchedAt: "2026-12-14T00:00:00Z" } };
+  const fetchers = { crawlers: async (h) => (h === "b.test" ? null : { totals: { search: 1 } }), bing: async (u) => { if (u.startsWith("https://b")) throw new Error("HTTP 500"); return { totals: { clicks: 1 } }; } };
+  const out = await sourcesStep({ db, sites, fetchers, now: () => "2026-12-15T10:00:00Z" });
+  assert.deepEqual(out, [{ siteId: "a", bing: "ok" }, { siteId: "b", crawlers: "missing", bing: "error" }]);
+  assert.equal(saved.length, 3); assert.equal(saved[2][2].error, "HTTP 500"); assert.equal(saved[1][2].fetchedAt, "2026-12-15T10:00:00Z");
+  assert.deepEqual(await sourcesStep({ db, sites, fetchers: { crawlers: null, bing: null } }), { skipped: "no source configured" });
+
+  // Cloudflare: zone lookup, then two GraphQL queries; a host without an active zone answers null.
+  const calls = [];
+  const cf = makeCrawlerFetcher({ token: "t", now: () => "2026-12-15T10:00:00Z", fetchImpl: async (url, init) => {
+    calls.push([url, init?.body]);
+    if (url.includes("/zones?")) return Response.json({ success: true, result: url.includes("name=none.test") ? [] : [{ id: "z1" }] });
+    const errorsQuery = String(init.body).includes("clientRequestPath");
+    return Response.json({ data: { viewer: { zones: [{ httpRequestsAdaptiveGroups: errorsQuery
+      ? [{ count: 3, dimensions: { userAgent: "bingbot/2.0", edgeResponseStatus: 404, clientRequestPath: "/gone" } }]
+      : [{ count: 50, dimensions: { userAgent: "bingbot/2.0", edgeResponseStatus: 200 } }, { count: 3, dimensions: { userAgent: "bingbot/2.0", edgeResponseStatus: 404 } }] }] } } });
+  } });
+  assert.equal(await cf("none.test"), null);
+  const rep = await cf("a.test");
+  assert.equal(rep.totals.search, 53); assert.deepEqual(rep.errorPaths[0], { status: 404, path: "/gone", hits: 3, bots: ["Bing"] });
+  assert.match(calls[2][1], /zoneTag: \\"z1\\"/); assert.match(calls[2][1], /datetime_geq: \\"2026-12-08T10:00:00Z\\"/);
+
+  // Bing: a site that is not in the account answers null; the key goes in the query string only.
+  const bing = makeBingFetcher({ key: "k", fetchImpl: async (url) => (url.includes("siteUrl=https%3A%2F%2Fno.test")
+    ? new Response("Site is not verified", { status: 400 })
+    : Response.json({ d: url.includes("GetCrawlStats") ? [{ Date: "/Date(1765152000000)/", CrawledPages: 4, InIndex: 9 }] : [{ Query: "q", Clicks: 1, Impressions: 3, AvgImpressionPosition: 2 }] })) });
+  assert.equal(await bing("https://no.test/"), null);
+  const br = await bing("https://a.test/");
+  assert.equal(br.queries[0].query, "q"); assert.equal(br.crawl.inIndex, 9);
+});
+
+test("search_site_data: Bing, visits, index status, speed and crawler errors for a page address", async () => {
+  const { makeSearchData } = await import("../cloud/autopilot/src/adapters.mjs");
+  const search = makeSearchData({
+    search_console: { from: "2026-11-15", to: "2026-12-12", pairs: [{ query: "reduce excel size", url: "https://a.test/tools/reduce", clicks: 5, impressions: 90, position: 6 }] },
+    analytics: { from: "2026-11-14", to: "2026-12-11", pages: [{ path: "/tools/reduce", users: 17, sessions: 20 }] },
+    inspect: { results: { "https://a.test/tools/reduce": { coverage: "Submitted and indexed", verdict: "PASS", lastCrawl: "2026-12-01T00:00:00Z" } } },
+    speed: { pages: [{ url: "https://a.test/tools/reduce", score: 71 }] },
+  }, { bing: { from: "2026-11-15", to: "2026-12-14", queries: [{ query: "reduce excel", impressions: 4 }], pages: [{ url: "https://a.test/tools/reduce", impressions: 9 }] },
+    crawlers: { from: "2026-12-08", to: "2026-12-14", totals: { search: 3 }, crawlers: [{ bot: "Google", hits: 3 }], notSeen: ["Claude"], errorPaths: [{ status: 404, path: "/tools/reduce-old", hits: 2 }] } });
+  const r = await search("https://a.test/tools/reduce");
+  assert.equal(r.rows.length, 1); assert.equal(r.visits.pages[0].users, 17); assert.equal(r.indexStatus[0].coverage, "Submitted and indexed");
+  assert.equal(r.speed.pages[0].score, 71); assert.equal(r.bing.pages.length, 1);
+  assert.equal((await search("/tools/reduce")).crawlerErrors[0].path, "/tools/reduce-old");
+  assert.deepEqual((await search("crawlers")).crawlers.notSeen, ["Claude"]);
+});

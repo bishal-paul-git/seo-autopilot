@@ -3,7 +3,8 @@
 //   1. requests from the portal (Apply / Undo; at most 3), through the Cloudflare edge write route;
 //   2. results of applied changes in Search Console, and the watch (a clear 14-day loss is queued for undo);
 //   3. the weekly email (from Monday 08:00 London; agency staff and the site's client users);
-//   4. one AI job on one site (sites take turns), unless steps 1-3 used more than 2 minutes.
+//   4. free data sources (D96), weekly per site: crawler visits (Cloudflare) and Bing Webmaster data, at most 2 sites;
+//   5. one AI job on one site (sites take turns), unless steps 1-4 used more than 2 minutes.
 // What a job may do follows each site's mode: report-only ends at "proposed"; auto applies through the edge route,
 // only for sites with edge_enabled. Nothing else writes to a website.
 //
@@ -13,6 +14,8 @@
 // NOTICE_FROM, PORTAL_URL, MAX_SITES, MAX_JOBS (one job per tick by default; sites set per_job_minutes 12, so a tick
 // ends within a scheduled Worker's 15 minutes), INDEXNOW_KEY (D94: the same public key the edge Worker serves; pages a
 // change touched are sent to IndexNow after it goes live or is undone. Unset = no submissions).
+// Optional secrets for the free sources (D96): CF_ANALYTICS_TOKEN (Cloudflare API token, Zone: Read + Analytics: Read)
+// and BING_WEBMASTER_API_KEY. Without them the sources step is skipped.
 
 import { makeHttpClient } from "../src/http-client.mjs";
 import { tick, sendNotices } from "../src/tick.mjs";
@@ -24,6 +27,7 @@ import { makeEdgeApplier, makeRestStore } from "../src/edge-applier.mjs";
 import { makeDb, makeReadPages, makeSearchData, makeResendSender, makeBindingSender, makeSeriesFetcher, ensureAgent, readPage, makeIndexNow } from "../src/adapters.mjs";
 import { googleToken } from "../../../src/god/search-console.mjs";
 import { changedUrls } from "../../../src/autopilot/indexnow.mjs";
+import { makeCrawlerFetcher, makeBingFetcher, sourcesStep } from "../src/sources.mjs";
 
 const missing = (env) => ["SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY", "GOOGLE_KEY_JSON"].filter((k) => !env[k]);
 
@@ -45,6 +49,9 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
     await step("results", () => measureResults({ db, fetchSeriesFor: makeSeriesFetcher({ getToken }), now }));
   } else out.steps.results = { skipped: "GOOGLE_KEY_JSON not set" };
   await step("weekly", () => weeklyStep({ db, send, now, portalUrl: env.PORTAL_URL || "" }));
+  const fetchers = sourceFetchers(env);
+  if (fetchers.crawlers || fetchers.bing) await step("sources", async () => sourcesStep({ db, sites: (await db.input()).sites || [], fetchers, now }));
+  else out.steps.sources = { skipped: "no source key set" };
 
   if (!env.ANTHROPIC_API_KEY) out.steps.jobs = { skipped: "ANTHROPIC_API_KEY not set" };
   else if (Date.now() - t0 > 120000) out.steps.jobs = { skipped: "earlier steps took over 2 minutes; next tick" };
@@ -53,7 +60,7 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
     const review = makeReviewer({ client });
     let ids = null;
     const run = async (x) => {
-      const tools = { readPage: (u) => readPage(u, x.site.host), searchData: makeSearchData(x.reports || {}) };
+      const tools = { readPage: (u) => readPage(u, x.site.host), searchData: makeSearchData(x.reports || {}, x.siteData || {}) };
       return {
         readPages: makeReadPages(x.site.host), review,
         applier: (job) => applierFor(x.site, job.id),
@@ -81,6 +88,11 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
   return out;
 }
 
+const sourceFetchers = (env) => ({
+  crawlers: env.CF_ANALYTICS_TOKEN ? makeCrawlerFetcher({ token: env.CF_ANALYTICS_TOKEN }) : null,
+  bing: env.BING_WEBMASTER_API_KEY ? makeBingFetcher({ key: env.BING_WEBMASTER_API_KEY }) : null,
+});
+
 // Prefer Cloudflare Email Service (EMAIL binding, no key); Resend only when a key is set and there is no binding.
 function emailSender(env) {
   if (env.EMAIL && env.NOTICE_FROM) return makeBindingSender({ binding: env.EMAIL, from: env.NOTICE_FROM });
@@ -93,7 +105,8 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings", indexnow: !!env.INDEXNOW_KEY });
+    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings", indexnow: !!env.INDEXNOW_KEY,
+      sources: { crawlers: !!env.CF_ANALYTICS_TOKEN, bing: !!env.BING_WEBMASTER_API_KEY } });
     const authed = env.RUNNER_TOKEN && req.headers.get("authorization") === `Bearer ${env.RUNNER_TOKEN}`;
     if (!authed) return json({ error: "not allowed" }, 403);
     if (u.pathname === "/run" && req.method === "POST") return json(await runOnce(env));

@@ -24,6 +24,10 @@ Urgent notices (an undo, an error, a pause) are emailed the same day to the webs
 
 **Search engines (D94, deployed 2026-12-15):** when a change goes live or is undone, its pages are sent to IndexNow (Bing, Yandex, Seznam, Naver re-read them within days). The key file is served by the Cloudflare edge on every connected website, so nothing is added to the site. Google does not use IndexNow; it still finds changes through the sitemap and links.
 
+**Data the agent sees (D96, deployed 2026-12-15):** the job's search tool now answers from everything stored about the website: Google Search Console queries and pages, Google Analytics visits per landing page, Google's index status per page, phone speed (once `PAGESPEED_API_KEY` is set on seo-god), crawl findings, and two free sources the runner refreshes weekly:
+- **Crawler visits (Cloudflare):** which search engines and AI assistants (Google, Bing, ChatGPT, Claude, Perplexity, Meta AI, ...) fetched pages in the last 7 days, and the errors they got. Shown on the portal's Autopilot changes page ("Search engines and AI assistants"); clients see the totals, the agency also sees error paths. Only for websites that run through Cloudflare.
+- **Bing Webmaster Tools:** Bing queries, pages, pages in Bing's index and crawl errors (Bing results also feed ChatGPT search).
+
 ## Limits and brakes (unchanged from topics 2-3)
 Per job US$0.50 / 12 minutes; jobs and changes per day; one change per page per week; a website pauses itself after repeated failures; the daily AI amount is set only by Erudience (no preset); the stop switch pauses everything.
 
@@ -36,6 +40,8 @@ Decided later (D93). AI spend is recorded per job and shown per website (30 days
 | `SUPABASE_SERVICE_KEY` | nothing runs |
 | `ANTHROPIC_API_KEY` | no AI jobs (requests, results and emails still run) |
 | `GOOGLE_KEY_JSON` (same service account as seo-god) | no results and no watch |
+| `CF_ANALYTICS_TOKEN` (D96: Cloudflare API token with Zone Read + Analytics Read) | crawler visits are not refreshed |
+| `BING_WEBMASTER_API_KEY` (D96) | no Bing data |
 Email uses Cloudflare Email Service (`notices@alerts.erudience.com`), no key. `INDEXNOW_KEY` (D94) is a public value, set as a plain variable on both the runner and the edge Worker, not a secret.
 
 ## Websites (2026-12-15, D94/D95)
