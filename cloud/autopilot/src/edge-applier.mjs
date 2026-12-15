@@ -3,7 +3,7 @@
 // back any override they replaced. Nothing touches the site's own code or hosting.
 //
 // db is injected: { active(key, field), insert(row) -> id, remove(id, reason), restore(id) }. makeRestStore() below is
-// the Supabase implementation (service role, schema `autopilot` exposed to the Data API). After a write, apply waits
+// the Supabase implementation (service-role-only functions from 0003; the `autopilot` schema is not exposed). After a write, apply waits
 // until the Worker's cache has expired (settleMs), so the live check that follows reads what visitors get.
 
 import { toOverrides, EDGE_FIELDS } from "../../../src/autopilot/edge.mjs";
@@ -42,30 +42,23 @@ export function makeEdgeApplier({ db, jobId = null, settleMs = (CACHE_SECONDS + 
   return { apply, undo, written, supports: (field) => EDGE_FIELDS.includes(field) };
 }
 
-/** Supabase Data API store for autopilot.edge_overrides, with the service-role key (server side only). */
+/** Supabase store for autopilot.edge_overrides through the service-role-only functions in 0003 (server side only). */
 export function makeRestStore({ url, serviceKey, fetchImpl = fetch }) {
-  const base = `${url}/rest/v1/edge_overrides`;
-  const headers = { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, "content-type": "application/json", "accept-profile": "autopilot", "content-profile": "autopilot" };
-  const call = async (u, init = {}) => {
-    const r = await fetchImpl(u, { ...init, headers: { ...headers, ...(init.headers || {}) } });
-    if (!r.ok) throw new Error(`edge_overrides: HTTP ${r.status}`);
-    return r.status === 204 ? null : r.json();
+  const rpc = async (name, args) => {
+    const r = await fetchImpl(`${url}/rest/v1/rpc/${name}`, {
+      method: "POST", body: JSON.stringify(args),
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, "content-type": "application/json" },
+    });
+    if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+    const t = await r.text();
+    return t ? JSON.parse(t) : null;
   };
-  const q = encodeURIComponent;
   return {
-    async active(key, field) {
-      const rows = await call(`${base}?select=id&page_key=eq.${q(key)}&field=eq.${q(field)}&removed_at=is.null&limit=1`);
-      return rows[0] || null;
-    },
+    async active(key, field) { const id = await rpc("autopilot_edge_active", { p_key: key, p_field: field }); return id ? { id } : null; },
     async insert(row) {
-      const rows = await call(base, { method: "POST", headers: { prefer: "return=representation" }, body: JSON.stringify(row) });
-      return rows[0].id;
+      return rpc("autopilot_edge_insert", { p_site: row.site_id, p_job: row.job_id, p_key: row.page_key, p_url: row.url, p_field: row.field, p_before: row.before, p_after: row.after });
     },
-    async remove(id, reason) {
-      await call(`${base}?id=eq.${q(id)}`, { method: "PATCH", headers: { prefer: "return=minimal" }, body: JSON.stringify({ removed_at: new Date().toISOString(), removed_reason: reason }) });
-    },
-    async restore(id) {
-      await call(`${base}?id=eq.${q(id)}`, { method: "PATCH", headers: { prefer: "return=minimal" }, body: JSON.stringify({ removed_at: null, removed_reason: null }) });
-    },
+    async remove(id, reason) { await rpc("autopilot_edge_remove", { p_id: id, p_reason: reason }); },
+    async restore(id) { await rpc("autopilot_edge_restore", { p_id: id }); },
   };
 }

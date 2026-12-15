@@ -1,6 +1,7 @@
 // The edge Worker of the new system (topic 4, D83). It sits in front of a site (Cloudflare proxy + a route such as
 // erudience.com/*), fetches the page from the origin as usual, and rewrites the SEO fields the system changed.
-// NOT DEPLOYED. Deploying it and switching the Cloudflare proxy on are owner decisions.
+// Deployed on 2026-12-15 with NO route, so it serves nothing yet. Adding a route and switching the Cloudflare proxy
+// on are owner decisions (PLAN-TOPICS topic 4, step 4).
 //
 // It fails open: any error, a timeout reading the overrides, a non-HTML response or EDGE_PAUSED="true" serves the
 // origin response untouched. Overrides are read from the database through a read-only function and cached for

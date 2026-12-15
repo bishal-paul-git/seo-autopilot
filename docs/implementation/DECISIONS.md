@@ -1211,3 +1211,10 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Why: no GitHub key, seconds to go live and to undo, and it works for any site whose DNS is on Cloudflare, whatever the stack (D72 already put the Cloudflare edge first among write routes).
 - Tradeoffs: all traffic passes through Cloudflare once the proxy is on; the site's code and what visitors see can differ (shown as drift, never forced); four fields only in the first version, other jobs stop at "proposed"; the guard depends on JavaScript, as Google's rendering does.
 - Built offline: `src/autopilot/edge.mjs`, `cloud/autopilot/edge-worker/` (worker, wrangler.toml with no route), `cloud/autopilot/src/edge-applier.mjs`, `cloud/autopilot/supabase/0002_edge_overrides.sql`; `runJob` now ends at "proposed" (not a failure) when the route cannot change a field. Nothing deployed, the proxy is off; the five switch-on steps in `PLAN-TOPICS.md` each need the owner's go.
+
+## D84 (2026-12-15): edge route steps 1-3 done; the `autopilot` schema stays off the Data API
+- Owner: "do steps 1 to 3, stop before the proxy".
+- Done: Cloudflare SSL mode "Full (strict)" on erudience.com; migrations `autopilot_0001_schema`, `autopilot_0002_edge_overrides`, `autopilot_0003_edge_writer_functions` applied to Supabase `ymwwwhdlyjnqbxxhtcew`; Worker `seo-autopilot-edge` deployed with no route and workers.dev off.
+- Change from the plan: step 2 said "expose the `autopilot` schema to the Data API". The Supabase Management API refused this session's token, and exposing the schema is not needed. Instead `0003` adds `public.autopilot_edge_active/insert/remove/restore`, security definer with an empty search path, callable by the service role only; the applier's store calls them. Tradeoff: four more functions to keep in step with the table; gain: the schema stays invisible to anon and signed-in users.
+- Not done (each needs a new go): step 4 (proxy erudience.com and add the route), step 5 (`edge_enabled` for erudience.com).
+

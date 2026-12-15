@@ -135,10 +135,10 @@ How it works:
 
 Checked today (read-only): DNS for erudience.com is in the owner's Cloudflare account, all records "DNS only"; Cloudflare SSL mode is "Full"; no Worker routes on the zone; Hostinger has an active SSL certificate on erudience.com (lifetime, HTTPS redirect on) and its own CDN on.
 
-Steps to switch it on (each one needs the owner's go; none done):
-1. Set the Cloudflare SSL mode to "Full (strict)" (Hostinger's certificate is valid, so strict works and is safer).
-2. Apply `0001` and `0002` to the Supabase project and expose the `autopilot` schema to the Data API.
-3. Deploy the Worker `seo-autopilot-edge` with no route.
+Steps to switch it on (each one needs the owner's go). **Steps 1-3 done 2026-12-15 on the owner's go ("do steps 1 to 3, stop before the proxy"); steps 4 and 5 not done and wait for a new go:**
+1. **Done.** Set the Cloudflare SSL mode to "Full (strict)" (Hostinger's certificate is valid, so strict works and is safer). No record is proxied yet, so live traffic did not change.
+2. **Done.** Applied `0001`, `0002` and `0003` to the Supabase project. The `autopilot` schema is **not** exposed to the Data API (the access token here could not change that setting, and not exposing it is safer): the applier writes through four `public.autopilot_edge_*` functions that only the service role may call (`0003_edge_writer_functions.sql`); the Worker reads through `public.autopilot_edge_overrides`, which returns rows only for a site whose edge is on and only while the stop switch is off.
+3. **Done.** Deployed the Worker `seo-autopilot-edge` (bundled by `cloud/autopilot/edge-worker/build.mjs`) with no route and its workers.dev address off, so it serves nothing.
 4. Switch `erudience.com` and `www` to "Proxied" and add the route `erudience.com/*`. Check that the whole site still loads (pages, forms, the assistant widget, sitemap). Rollback: remove the route and set the records back to "DNS only".
 5. Turn on `edge_enabled` for erudience.com with the site in report-only mode first.
 

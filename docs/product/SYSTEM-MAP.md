@@ -19,7 +19,7 @@ Last updated 2026-12-14. This page lists what exists, where it lives and what st
 | 1 The work (13 job types) | yes, D78 | `src/autopilot/catalogue.mjs` | yes | unit |
 | 2 How one job runs | yes, D79 ($0.50 and 20 minutes per job) | `planner`, `brief`, `result`, `gates`, `runner` in `src/autopilot/`; `cloud/autopilot/src/managed-agent.mjs`, `review.mjs` | yes | unit, with fake agent and fake API client |
 | 3 Safety without approvals | yes, with the daily AI amount as a setting and no preset value (D80). Notices by email (D81). | `settings`, `limits`, `verify`, `notices` in `src/autopilot/`; stop switch and amount functions in `cloud/autopilot/supabase/` | yes | unit; SQL on local Postgres |
-| 4 How changes reach erudience.com | yes, D83: Cloudflare in front of the site | `src/autopilot/edge.mjs`, `cloud/autopilot/edge-worker/`, `cloud/autopilot/src/edge-applier.mjs`, `cloud/autopilot/supabase/0002_edge_overrides.sql` | yes (not deployed; proxy off) | unit; SQL on local Postgres; guard script in Chromium |
+| 4 How changes reach erudience.com | yes, D83: Cloudflare in front of the site | `src/autopilot/edge.mjs`, `cloud/autopilot/edge-worker/`, `cloud/autopilot/src/edge-applier.mjs`, `cloud/autopilot/supabase/0002_edge_overrides.sql` | yes; schema applied, Worker deployed with no route (2026-12-15); proxy off | unit; SQL on local Postgres; guard script in Chromium |
 | 5 Results and reports | not started | `watchVerdict` exists; the report does not | partly | unit (watch only) |
 | 6 Users and agencies | not started | the portal has no screen for the new system yet | no | no |
 | 7 Cost | not started | per-job cost is recorded on every job; pricing and plans are not decided | partly | unit |
@@ -47,7 +47,7 @@ A job's path through the system:
 
 ## Still to decide before the new system touches a site
 
-1. The five switch-on steps for the edge route (PLAN-TOPICS.md, topic 4, D83), each with the owner's go.
+1. Edge route steps 4 (proxy + route) and 5 (`edge_enabled`) (PLAN-TOPICS.md, topic 4); steps 1-3 done (D84). Each needs the owner's go.
 2. The email address for notices, entered as a setting when the schema is applied (D81).
 3. The owner's go to apply the `autopilot` schema and to create the agent and environment. Creating them needs an Anthropic API key, stored as a secret.
 4. The first real jobs in `report-only` mode, to measure the actual cost per job.
