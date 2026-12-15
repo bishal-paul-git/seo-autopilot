@@ -47,7 +47,7 @@ A job's path through the system:
 
 ## Still to decide before the new system touches a site
 
-1. Edge route steps 4 (proxy + route) and 5 (`edge_enabled`) (PLAN-TOPICS.md, topic 4); steps 1-3 done (D84). Each needs the owner's go.
+1. Edge route steps 1-5 done for erudience.com, excelerrorfinder.com and audioscriptor.com (D84, D87, D88): proxied, route live, `edge_enabled` in report-only mode.
 2. The email address for notices, entered as a setting when the schema is applied (D81).
 3. The owner's go to apply the `autopilot` schema and to create the agent and environment. Creating them needs an Anthropic API key, stored as a secret.
 4. The first real jobs in `report-only` mode, to measure the actual cost per job.

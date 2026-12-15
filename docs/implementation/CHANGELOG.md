@@ -2,6 +2,15 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D88: excelerrorfinder.com and audioscriptor.com behind Cloudflare; edge on, report-only, for all three; deployment actions and documentation)
+- **Owner go:** "If everything running on Cloudflare now then yes turn on and yes for move for excelerrorfinder.com and audioscriptor.com as well".
+- **Deployment action, database (Supabase `ymwwwhdlyjnqbxxhtcew`):** `autopilot.settings` rows inserted for sites 7c3118dc (Erudience), 87714589 (Excel Error Finder), e36eb6c9 (AudioScriptor): `mode report-only`, `edge_enabled true`. Global row unchanged (not paused). 0 active overrides.
+- **Deployment action, Cloudflare (zones 2c025143…, 8ce8ea95…):** browser integrity check off; apex + www A 89.116.133.91 DNS only (TTL 60), confirmed through 1.1.1.1; routes `excelerrorfinder.com/*` (1cd3d9cc…) and `audioscriptor.com/*` (c2bd3571…) → `seo-autopilot-edge`, fail-open; records proxied.
+- **Deployment action, Hostinger:** CDN off for excelerrorfinder.com and audioscriptor.com (was on; cache off; SSL active). Between CDN off and proxy on, both sites answered from LiteSpeed with the same bytes.
+- **Checks (real, live), before and after:** origin = live page md5 before the move (excelerrorfinder df201bc5…, audioscriptor 5d7223f6…). After proxying: 10 rounds apex + www each, all as before (excelerrorfinder 200/200, audioscriptor 200/301), `server: cloudflare`; sitemaps 308/308 and 38/38 URLs 200; http → 301 https; edge health `{ok:true, paused:false}` on both. After `edge_enabled`: erudience, excelerrorfinder and audioscriptor home pages still byte-identical. Mail records untouched. Not checked in a browser: forms, checkout, sign-in, upload flows (pages and scripts byte-identical).
+- **Found:** www.excelerrorfinder.com answers 200 with the full page instead of redirecting (unchanged; noted in D88).
+- **Docs:** D88, STATUS, PLAN-TOPICS step 5, SYSTEM-MAP note.
+
 ## 2026-12-15 (D87: erudience.com behind Cloudflare with Hostinger's CDN off; deployment actions and documentation)
 - **Owner go:** "yes do them and try and continue".
 - **Deployment action, Cloudflare DNS (zone 59249c5d…):** `erudience.com` and `www.erudience.com` changed from CNAMEs to Hostinger's CDN into A 89.116.133.91 (origin), DNS only, TTL 60; resolved through 1.1.1.1 before the next step. Before that, the origin was fetched directly (`--resolve`): same md5 as the live page (43dbfdf4…), valid certificate.
