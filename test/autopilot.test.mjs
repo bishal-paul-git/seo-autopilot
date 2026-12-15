@@ -813,3 +813,16 @@ test("crawler alerts (D99): refused crawlers become a same-day urgent notice; qu
   assert.deepEqual(out, [{ siteId: "s1", crawlers: "ok", alerts: 2 }, { siteId: "s2", crawlers: "ok" }]);
   assert.equal(notes.length, 1); assert.equal(notes[0].kind, "crawler-alert"); assert.equal(notes[0].siteId, "s1");
 });
+
+test("billing (D105): plan, extra websites and AI above the allowance with markup; same numbers as the SQL check", async () => {
+  const { monthBill, meterCents, dollars } = await import("../src/autopilot/billing.mjs");
+  const plan = { monthlyCents: 39900, sitesIncluded: 1, extraSiteCents: 3900, aiIncludedCents: 100, aiMarkupPct: 30 };
+  const b = monthBill(plan, { sites: 2, aiCents: 380 }); // check-billing-local.sql: 44164
+  assert.equal(b.totalCents, 44164); assert.equal(b.extraSites, 1); assert.equal(b.aiOverCents, 280); assert.equal(b.lines[2].cents, 364);
+  assert.equal(meterCents(plan, { sites: 2, aiCents: 380 }), 280);
+  const under = monthBill(plan, { sites: 1, aiCents: 40 });
+  assert.equal(under.totalCents, 39900); assert.equal(under.aiLeftCents, 60); assert.equal(under.aiOverCents, 0);
+  assert.equal(monthBill(plan, { sites: -3, aiCents: "x" }).totalCents, 39900, "bad usage counts as none");
+  assert.equal(monthBill(null, { sites: 1 }), null);
+  assert.equal(dollars(44164), "$441.64");
+});

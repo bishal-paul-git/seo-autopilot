@@ -16,6 +16,9 @@
 // change touched are sent to IndexNow after it goes live or is undone. Unset = no submissions).
 // Optional secrets for the free sources (D96): CF_ANALYTICS_TOKEN (Cloudflare API token, Zone: Read + Analytics: Read)
 // and BING_WEBMASTER_API_KEY. Without them the sources step is skipped.
+// Billing (D105): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (secrets); SUPABASE_PUBLISHABLE_KEY, STRIPE_METER_EVENT (vars).
+// Routes /billing/checkout and /billing/portal (portal sign-in), /billing/webhook (Stripe signature); step 6 each tick
+// reports AI above an agency's allowance to the Stripe meter.
 
 import { makeHttpClient } from "../src/http-client.mjs";
 import { tick, sendNotices } from "../src/tick.mjs";
@@ -28,6 +31,7 @@ import { makeDb, makeReadPages, makeSearchData, makeResendSender, makeBindingSen
 import { googleToken } from "../../../src/god/search-console.mjs";
 import { changedUrls } from "../../../src/autopilot/indexnow.mjs";
 import { makeCrawlerFetcher, makeBingFetcher, sourcesStep } from "../src/sources.mjs";
+import { makeStripe, verifySignature, billingUpdate, meterStep, METER_EVENT } from "../src/stripe.mjs";
 
 const missing = (env) => ["SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY", "GOOGLE_KEY_JSON"].filter((k) => !env[k]);
 
@@ -82,6 +86,7 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
   });
   // Without an AI job this tick, notices from steps 1-2 are still emailed.
   if (!out.steps.jobs?.emails) await step("notices", () => sendNotices({ db, send, portalUrl: env.PORTAL_URL || "" }));
+  if (env.STRIPE_SECRET_KEY) await step("billing", () => meterStep({ db, stripe: makeStripe({ key: env.STRIPE_SECRET_KEY }), eventName: env.STRIPE_METER_EVENT || METER_EVENT }));
   if (submitUrls?.sent.length) out.steps.indexnow = submitUrls.sent;
   await db.runtimeSet("last_tick", out).catch(() => {});
   log(JSON.stringify(out));
@@ -91,7 +96,8 @@ export async function runOnce(env, { log = console.log, now = () => new Date().t
 export async function health(env, { db = env.SUPABASE_SERVICE_KEY ? makeDb({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY }) : null } = {}) {
   const last = db ? await db.runtimeGet("last_tick").catch(() => null) : null;
   return { ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings", indexnow: !!env.INDEXNOW_KEY,
-    sources: { crawlers: !!env.CF_ANALYTICS_TOKEN, bing: !!env.BING_WEBMASTER_API_KEY }, lastTickAt: last?.at || null };
+    sources: { crawlers: !!env.CF_ANALYTICS_TOKEN, bing: !!env.BING_WEBMASTER_API_KEY },
+    billing: { stripe: !!env.STRIPE_SECRET_KEY, webhook: !!env.STRIPE_WEBHOOK_SECRET }, lastTickAt: last?.at || null };
 }
 
 const sourceFetchers = (env) => ({
@@ -106,6 +112,63 @@ function emailSender(env) {
   return null;
 }
 
+// The portal's origins (PORTAL_URL plus the second domain) may call the billing routes with the person's sign-in.
+const portalOrigins = (env) => {
+  const o = new Set(["https://seo.erudience.com", "https://search.erudience.com"]);
+  try { if (env.PORTAL_URL) o.add(new URL(env.PORTAL_URL).origin); } catch {}
+  return o;
+};
+
+/** Which agencies the signed-in person belongs to: the portal's own billing function, run with their token. */
+async function memberOrgs(env, auth, fetchImpl = fetch) {
+  if (!/^Bearer [\w.-]{20,}$/.test(auth || "") || !env.SUPABASE_PUBLISHABLE_KEY) return null;
+  const r = await fetchImpl(`${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/rpc/autopilot_billing`, { method: "POST",
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+  if (!r.ok) return null;
+  return new Set(((await r.json()) || []).map((x) => x.org));
+}
+
+export async function billing(req, env, u, json, { fetchImpl = fetch } = {}) {
+  const origin = req.headers.get("origin");
+  const cors = portalOrigins(env).has(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {};
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Max-Age": "600" } });
+  if (req.method !== "POST") return json({ error: "not found" }, 404);
+  if (!env.STRIPE_SECRET_KEY || !env.SUPABASE_SERVICE_KEY) return json({ error: "billing is not set up yet" }, 503, cors);
+  const db = makeDb({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY, fetchImpl });
+  const stripe = makeStripe({ key: env.STRIPE_SECRET_KEY, fetchImpl });
+
+  if (u.pathname === "/billing/webhook") {
+    const body = await req.text();
+    if (!(await verifySignature(body, req.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET))) return json({ error: "bad signature" }, 400);
+    let event; try { event = JSON.parse(body); } catch { return json({ error: "bad body" }, 400); }
+    const p = billingUpdate(event);
+    if (p) await db.rpc("autopilot_billing_set_stripe", { p });
+    return json({ received: true, used: !!p });
+  }
+
+  let input = {}; try { input = await req.json(); } catch {}
+  const orgs = await memberOrgs(env, req.headers.get("authorization"), fetchImpl);
+  if (!orgs) return json({ error: "sign in again" }, 401, cors);
+  if (!orgs.has(input.org)) return json({ error: "not allowed" }, 403, cors);
+  const back = `${(env.PORTAL_URL || "https://seo.erudience.com").replace(/\/$/, "")}/#/ops`;
+  try {
+    const x = await db.rpc("autopilot_billing_checkout_input", { p_org: input.org, p_plan: String(input.plan || "") });
+    if (u.pathname === "/billing/checkout") {
+      if (!x?.plan) return json({ error: "no such plan" }, 400, cors);
+      if (x.subscribed) return json({ error: "this agency already pays; use Manage card and invoices" }, 409, cors);
+      const s = await stripe.checkout({ org: input.org, plan: x.plan, sites: x.sites, customer: x.customer, successUrl: back, cancelUrl: back });
+      return json({ url: s.url }, 200, cors);
+    }
+    if (u.pathname === "/billing/portal") {
+      const customer = x?.customer;
+      if (!customer) return json({ error: "no card on file yet" }, 400, cors);
+      const s = await stripe.portal({ customer, returnUrl: back });
+      return json({ url: s.url }, 200, cors);
+    }
+  } catch (e) { return json({ error: String(e.message).slice(0, 200) }, 502, cors); }
+  return json({ error: "not found" }, 404, cors);
+}
+
 export default {
   async scheduled(_event, env, ctx) { ctx.waitUntil(runOnce(env).catch((e) => console.log("tick failed", e.message))); },
   async fetch(req, env) {
@@ -114,6 +177,7 @@ export default {
     // D103: /health names which secrets are set (never their values) and when the last tick ran; any origin may read
     // it, so the portal's setup card can show what is still missing.
     if (u.pathname === "/health") return json(await health(env), 200, { "Access-Control-Allow-Origin": "*" });
+    if (u.pathname.startsWith("/billing/")) return billing(req, env, u, json);
     const authed = env.RUNNER_TOKEN && req.headers.get("authorization") === `Bearer ${env.RUNNER_TOKEN}`;
     if (!authed) return json({ error: "not allowed" }, 403);
     if (u.pathname === "/run" && req.method === "POST") return json(await runOnce(env));

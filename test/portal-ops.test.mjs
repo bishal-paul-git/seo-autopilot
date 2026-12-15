@@ -29,6 +29,8 @@ const GSC = [
   { id: "s2", name: "Bakery", url: "https://bakery.test/", status: "paused", allowed: true, allowedAt: "2026-11-10T09:00:00Z", conflict: false, agency: "Agency A" },
   { id: "s3", name: "Copycat", url: "https://plumber.test/", status: "live", allowed: false, conflict: true, agency: "Agency B" },
 ];
+const PLANS = [{ id: "agency", name: "Agency <i>Plan</i>", monthlyCents: 39900, sitesIncluded: 10, extraSiteCents: 3900, aiIncludedCents: 15000, aiMarkupPct: 30, active: true, stripe: true }];
+const BILL = [{ org: "org-a", agency: "Agency A", from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z", sites: 2, aiCents: 380, status: "none", plan: null, bill: null, stripe: false }];
 function fake(admin) {
   const calls = [], html = { body: "" };
   const server = createServer(async (req, res) => {
@@ -38,6 +40,7 @@ function fake(admin) {
     if (u.pathname === "/" || u.pathname === "/index.html") { res.writeHead(200, { "Content-Type": "text/html" }); return res.end(html.body); }
     if (u.pathname === "/health") { calls.push({ fn: "runner_health" }); res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
       return res.end(JSON.stringify({ ok: true, missing: ["SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY", "GOOGLE_KEY_JSON"], email: "cloudflare", indexnow: true, sources: { crawlers: false, bing: true }, lastTickAt: null, note: "<img src=x onerror=\"window.__pwned=2\">" })); }
+    if (u.pathname === "/billing/checkout") { calls.push({ fn: "checkout", b: JSON.parse(body || "{}"), auth: req.headers.authorization }); return send(200, { url: `http://${req.headers.host}/#/ops?paid` }); }
     if (u.pathname === "/auth/v1/token") return send(200, { access_token: "jwt", refresh_token: "r", expires_in: 3600, user: { email: "a@x.test" } });
     if (u.pathname.startsWith("/rest/v1/rpc/")) {
       const fn = u.pathname.split("/").pop(), b = JSON.parse(body || "{}"); calls.push({ fn, b });
@@ -50,6 +53,11 @@ function fake(admin) {
       if (fn === "ops_alerts") return send(200, ALERTS);
       if (fn === "set_site_budget") return b.p_usd > 100 ? send(400, { message: "the daily budget must be between 0 and 100 US dollars" }) : send(200, { site: b.p_site, dailyBudgetUsd: b.p_usd });
       if (fn === "gsc_sites") return admin ? send(200, GSC) : send(400, { message: "not allowed" });
+      if (fn === "autopilot_billing") return send(200, BILL);
+      if (fn === "autopilot_plans") return send(200, admin ? [...PLANS, { ...PLANS[0], id: "hidden", name: "Hidden", active: false, stripe: false }] : PLANS);
+      if (fn === "autopilot_billing_all") return admin ? send(200, [{ ...BILL[0], agency: "Agency <b>A</b>" }]) : send(400, { message: "not allowed" });
+      if (fn === "autopilot_set_plan") return admin ? send(200, b.p) : send(400, { message: "not allowed" });
+      if (fn === "autopilot_assign_plan") return admin ? send(200, {}) : send(400, { message: "not allowed" });
       if (fn === "set_gsc_allowed") return admin ? send(200, { site: b.p_site, allowed: b.p_allowed }) : send(400, { message: "not allowed" });
     }
     send(404, { message: "not found" });
@@ -143,3 +151,32 @@ test("platform admin (D103): the setup card shows which runner secrets are missi
   assert.ok(!member.calls.some((c) => c.fn === "runner_health"), "agency members never call the runner");
 });
 
+
+test("billing (D105): an agency sees its usage and pays by card through the runner; platform admins edit plans and assign them", { skip: !playwright && "Playwright not installed" }, async (t) => {
+  const { page, calls, errors } = await open(t, false);
+  const card = await page.textContent('.card:has(h2:has-text("Billing"))');
+  assert.match(card, /No plan/); assert.match(card, /2 websites\. AI work so far this period \(2026-12-01 to 2027-01-01\): \$3\.80/);
+  assert.match(card, /Agency <i>Plan<\/i>/); assert.match(card, /\$399\.00 a month · 10 websites included, then \$39\.00 each · \$150\.00 of AI work included; above that, AI cost \+ 30%/);
+  assert.equal(await page.locator("#page i:has-text('Plan')").count(), 0, "plan names stay text");
+  assert.ok(!(await page.textContent("#page")).includes("Plans and agencies"), "members never see the plan editor");
+  await page.click('[data-subscribe="agency"]');
+  await page.waitForURL(/paid/);
+  const co = calls.find((c) => c.fn === "checkout");
+  assert.deepEqual(co.b, { org: "org-a", plan: "agency" }); assert.equal(co.auth, "Bearer jwt");
+  assert.deepEqual(errors, []);
+
+  const admin = await open(t, true);
+  const ac = await admin.page.textContent('.card:has(h2:has-text("Plans and agencies"))');
+  assert.match(ac, /Published[\s\S]*Stripe prices set[\s\S]*Hidden[\s\S]*No Stripe price/); assert.match(ac, /Agency <b>A<\/b>/);
+  await admin.page.click('[data-planedit="agency"]');
+  assert.equal(await admin.page.inputValue("#plan-form [name=monthly]"), "399");
+  await admin.page.fill("#plan-form [name=monthly]", "449");
+  await admin.page.click("#plan-form button");
+  await admin.page.waitForFunction(() => document.querySelector(".toast")?.textContent.includes("Plan saved"));
+  assert.deepEqual(admin.calls.find((c) => c.fn === "autopilot_set_plan").b.p, { id: "agency", name: "Agency <i>Plan</i>", monthlyCents: 44900, sitesIncluded: 10, extraSiteCents: 3900, aiIncludedCents: 15000, aiMarkupPct: 30, active: true });
+  await admin.page.selectOption('[data-assign="org-a"]', "agency");
+  await admin.page.waitForFunction(() => document.querySelector(".toast")?.textContent.includes("Plan assigned"));
+  assert.deepEqual(admin.calls.find((c) => c.fn === "autopilot_assign_plan").b, { p_org: "org-a", p_plan: "agency" });
+  assert.equal(await admin.page.evaluate(() => window.__pwned), undefined);
+  assert.deepEqual(admin.errors, []);
+});

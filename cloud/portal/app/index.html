@@ -1125,7 +1125,9 @@ async function loadOps() {
   const [googleConflicts, invites] = Array.isArray(gsc) ? await Promise.all([rpc("google_conflicts").catch(() => null), rpc("invite_requests_list").catch(() => null)]) : [null, null]; // D56, D59: platform admins
   const quality = await rpc("agency_quality", { p_days: 7 }).catch(() => null); // D67: before the migration, simply not shown
   const runner = Array.isArray(gsc) ? await loadRunner() : null; // D103: platform admins only
-  OPS = { overview, health, gsc, alerts, googleConflicts, invites, quality, runner }; // health, gsc and invites are null for everyone who is not a platform admin
+  // D105: billing (before the migration, simply not shown); every agency and the plan editor for platform admins.
+  const [billing, plans, billingAll] = await Promise.all([rpc("autopilot_billing").catch(() => null), rpc("autopilot_plans").catch(() => null), Array.isArray(gsc) ? rpc("autopilot_billing_all").catch(() => null) : null]);
+  OPS = { overview, health, gsc, alerts, googleConflicts, invites, quality, runner, billing, plans, billingAll }; // health, gsc and invites are null for everyone who is not a platform admin
 }
 // D103: the new system's hourly worker reports which of its secrets are set (names only) and when it last ran.
 async function loadRunner() {
@@ -1157,6 +1159,46 @@ function runnerCard(h) {
     <div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">IndexNow</div><div class="s">Pages a change touched are sent to Bing and other IndexNow engines.</div></div><span class="pill ${h.indexnow ? "ok" : "warn"}"><i></i>${h.indexnow ? "On" : "Off"}</span></div></div></div>`;
 }
 const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+// D105: what an agency pays Erudience. Plans and prices are data set by platform admins; Stripe takes the card.
+const cents = (c) => "$" + (Number(c || 0) / 100).toFixed(2);
+const BILL_STATUS = { active: ["Paid by card", "ok"], trialing: ["Trial", "ok"], manual: ["Invoiced by hand", "info"], incomplete: ["Payment not finished", "warn"], past_due: ["Payment failed: update the card", "bad"], unpaid: ["Unpaid", "bad"], canceled: ["Cancelled", ""], none: ["No plan", ""] };
+const planLine = (p) => `${cents(p.monthlyCents)} a month · ${fmt(p.sitesIncluded)} websites included, then ${cents(p.extraSiteCents)} each · ${cents(p.aiIncludedCents)} of AI work included; above that, AI cost ${Number(p.aiMarkupPct) ? `+ ${fmt(p.aiMarkupPct, 2)}%` : "at cost"}`;
+function billingCard(rows, plans) {
+  if (!Array.isArray(rows) || !rows.length) return "";
+  const active = (plans || []).filter((p) => p.active);
+  return rows.map((b) => {
+    const st = BILL_STATUS[b.status] || [b.status, ""], bill = b.bill, p = b.plan;
+    const head = `<div class="ch"><h2>Billing${rows.length > 1 ? ` · ${esc(b.agency)}` : ""}</h2><span class="pill ${st[1]}"><i></i>${esc(st[0])}</span></div>`;
+    const period = `${esc(String(b.from).slice(0, 10))} to ${esc(String(b.to).slice(0, 10))}`;
+    if (!p) {
+      const choose = active.length ? `<div class="list">${active.map((x) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${esc(x.name)}</div><div class="s">${planLine(x)}</div></div>${x.stripe && CFG.runnerUrl ? `<button class="btn primary" data-subscribe="${esc(x.id)}" data-org="${esc(b.org)}">Pay by card</button>` : '<span class="xs muted">Card payment not open yet</span>'}</div>`).join("")}</div>` : '<p class="xs muted" style="margin:0">Plans are not published yet. Erudience will set yours up.</p>';
+      return `<div class="card">${head}<p class="xs muted" style="margin:0 0 8px">${fmt(b.sites)} websites. AI work so far this period (${period}): ${cents(b.aiCents)}. Choose a plan; the card is taken by Stripe, never stored here.</p>${choose}<div class="err" id="bill-err-${esc(b.org)}"></div></div>`;
+    }
+    const left = bill.aiLeftCents > 0 ? `${cents(bill.aiLeftCents)} left` : `${cents(bill.aiOverCents)} above the allowance, billed ${cents(bill.aiOverBilledCents)}`;
+    return `<div class="card">${head}<p class="xs muted" style="margin:0 0 8px"><b>${esc(p.name)}</b>: ${planLine(p)}. This period: ${period}.</p>
+      <div class="grid g4">${kpi("Websites", `${fmt(b.sites)} / ${fmt(p.sitesIncluded)}`, null, bill.extraSites ? `${fmt(bill.extraSites)} extra: ${cents(bill.extraCents)}` : "Within the plan.")}${kpi("AI work", cents(b.aiCents), null, `${cents(p.aiIncludedCents)} included; ${left}. Work keeps running above it.`)}${kpi("Bill so far", cents(bill.totalCents), null, "Plan, extra websites and AI above the allowance. Final at the end of the period.")}${kpi("Plan", cents(p.monthlyCents), null, "A month.")}</div>
+      ${b.stripe && CFG.runnerUrl ? `<div style="margin-top:8px"><button class="btn" data-billportal="${esc(b.org)}">Manage card and invoices</button></div>` : ""}<div class="err" id="bill-err-${esc(b.org)}"></div></div>`;
+  }).join("");
+}
+function plansAdminCard(plans, all) {
+  if (!Array.isArray(all)) return "";
+  const opts = (sel) => `<option value="">No plan</option>${(plans || []).map((p) => `<option value="${esc(p.id)}"${p.id === sel ? " selected" : ""}>${esc(p.name)}${p.active ? "" : " (hidden)"}</option>`).join("")}`;
+  return `<div class="card pad0"><div class="ch"><h2>Plans and agencies</h2><p>Platform admins only</p></div>
+    <div class="list">${(plans || []).map((p) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${esc(p.name)} <code class="xs">${esc(p.id)}</code></div><div class="s">${planLine(p)}</div></div><span class="pill ${p.active ? "ok" : ""}">${p.active ? "Published" : "Hidden"}</span><span class="pill ${p.stripe ? "ok" : "warn"}">${p.stripe ? "Stripe prices set" : "No Stripe price"}</span><button class="btn" data-planedit="${esc(p.id)}">Edit</button></div>`).join("") || '<div class="empty">No plans yet. Add one below; agencies see only published plans.</div>'}</div>
+    <form id="plan-form" style="padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end">
+      <label class="xs">Id<input name="id" required pattern="[a-z0-9-]{2,30}" placeholder="agency"></label><label class="xs">Name<input name="name" required placeholder="Agency"></label>
+      <label class="xs">Monthly ($)<input name="monthly" type="number" min="0" step="0.01" required></label><label class="xs">Websites included<input name="sites" type="number" min="0" required></label>
+      <label class="xs">Extra website ($)<input name="extra" type="number" min="0" step="0.01" value="0"></label><label class="xs">AI included ($)<input name="ai" type="number" min="0" step="0.01" value="0"></label>
+      <label class="xs">AI markup (%)<input name="markup" type="number" min="0" max="500" step="0.01" value="0"></label><label class="xs"><input name="active" type="checkbox"> Published</label>
+      <button class="btn primary">Save plan</button></form><div class="err" id="plan-err" style="padding:0 16px 8px"></div>
+    <div class="list">${all.map((b) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${esc(b.agency)}</div><div class="s">${fmt(b.sites)} websites · AI ${cents(b.aiCents)} this period${b.bill ? ` · bill so far ${cents(b.bill.totalCents)}` : ""}</div></div><span class="pill ${(BILL_STATUS[b.status] || ["", ""])[1]}">${esc((BILL_STATUS[b.status] || [b.status])[0])}</span><select data-assign="${esc(b.org)}"${b.stripe ? ' disabled title="Paid by card: change it in Stripe"' : ""}>${opts(b.plan?.id)}</select></div>`).join("")}</div></div>`;
+}
+async function billingCall(path, org, plan) {
+  const r = await fetch(`${CFG.runnerUrl}/billing/${path}`, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ org, plan }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) throw new Error(j.error || `billing answered ${r.status}`);
+  location.href = j.url;
+}
 // D67: how often an AI report needed a person, this week against the week before.
 function qualityCard(q) {
   if (!q || !q.now) return "";
@@ -1191,7 +1233,7 @@ function pOps() {
   <div class="card pad0"><div class="ch"><h2>Websites</h2></div><div class="list">${o.map((s) => { const p = STRAT_PILL[s.strategy] || ["No strategy yet", ""]; return `<div class="row" style="flex-wrap:wrap;gap:8px">
     <div style="flex:1;min-width:200px"><div class="t"><a href="#/s/${esc(s.id)}/god">${esc(s.name)}</a></div><div class="s">${esc(host(s.url))} · planned ${esc(ago(s.lastPlanned))}${s.lastError ? ` · <span style="color:var(--bad,#c33)">${esc(s.lastError)}</span>` : ""}</div></div>
     <span class="pill ${p[1]}">${p[0]}</span>${Number(s.waiting) ? `<span class="pill warn">${fmt(s.waiting)} waiting</span>` : ""}${Number(s.requests) ? `<span class="pill info"><a href="#/s/${esc(s.id)}/requests">${fmt(s.requests)} requests</a></span>` : ""}${Number(s.escalated) ? `<span class="pill bad">${fmt(s.escalated)} stuck</span>` : ""}${s.status === "paused" ? '<span class="pill">paused</span>' : ""}<span class="xs muted">${usd(s.spendMonth)} this month · ${usd(s.spendLastMonth || 0)} last month · budget ${s.budgetUsd != null ? `${usd(s.budgetUsd)}/day` : `default${s.appliedBudgetUsd != null ? ` (${usd(s.appliedBudgetUsd)}/day)` : ""}`}</span>${s.canSetBudget ? `<button class="btn" data-budget="${esc(s.id)}" data-current="${s.budgetUsd ?? ""}">Daily budget</button>` : ""}</div>`; }).join("") || '<div class="empty">No websites yet.</div>'}</div></div>`;
-  html += runnerCard(OPS.runner) + qualityCard(OPS.quality) + usageCard();
+  html += billingCard(OPS.billing, OPS.plans) + plansAdminCard(OPS.plans, OPS.billingAll) + runnerCard(OPS.runner) + qualityCard(OPS.quality) + usageCard();
   if (h?.error) html += `<div class="card"><div class="ch"><h2>Scheduler (platform)</h2></div>${failNote("The scheduler's health", h.error)}</div>`;
   else if (h) {
     const c = h.control || {}, u = h.usage || {}, pct = ((Number(u.invocations || 0) / 100000) * 100).toFixed(2);
@@ -1828,6 +1870,29 @@ function wire(s) {
   const op = $("#ops-pause"); if (op) op.onclick = () => opsSet(true);
   document.querySelectorAll("[data-usage]").forEach((b) => (b.onclick = () => downloadUsage(b.dataset.usage).catch((e) => { const el = $("#usage-err"); if (el) el.textContent = e.message; })));
   const orz = $("#ops-resume"); if (orz) orz.onclick = () => opsSet(false);
+  // D105: billing buttons
+  const billErr = (org, e) => { const el = document.getElementById(`bill-err-${org}`); if (el) el.textContent = e.message; else toast(e.message); };
+  document.querySelectorAll("[data-subscribe]").forEach((b) => (b.onclick = () => { b.disabled = true; billingCall("checkout", b.dataset.org, b.dataset.subscribe).catch((e) => { b.disabled = false; billErr(b.dataset.org, e); }); }));
+  document.querySelectorAll("[data-billportal]").forEach((b) => (b.onclick = () => { b.disabled = true; billingCall("portal", b.dataset.billportal).catch((e) => { b.disabled = false; billErr(b.dataset.billportal, e); }); }));
+  document.querySelectorAll("[data-assign]").forEach((sel) => (sel.onchange = async () => {
+    try { await rpc("autopilot_assign_plan", { p_org: sel.dataset.assign, p_plan: sel.value || null }); toast(sel.value ? "Plan assigned (invoiced by hand until the agency pays by card)." : "Plan removed."); await loadOps(); render(); } catch (e) { toast(e.message); }
+  }));
+  const pf = $("#plan-form");
+  if (pf) {
+    document.querySelectorAll("[data-planedit]").forEach((b) => (b.onclick = () => {
+      const p = (OPS.plans || []).find((x) => x.id === b.dataset.planedit); if (!p) return;
+      const set = (n, v) => (pf.elements[n].value = v);
+      set("id", p.id); set("name", p.name); set("monthly", p.monthlyCents / 100); set("sites", p.sitesIncluded); set("extra", p.extraSiteCents / 100); set("ai", p.aiIncludedCents / 100); set("markup", p.aiMarkupPct); pf.elements.active.checked = !!p.active;
+      pf.scrollIntoView({ block: "center" });
+    }));
+    pf.onsubmit = async (e) => {
+      e.preventDefault(); const f = new FormData(pf), c = (k) => Math.round(Number(f.get(k) || 0) * 100);
+      try {
+        await rpc("autopilot_set_plan", { p: { id: String(f.get("id")).trim(), name: String(f.get("name")).trim(), monthlyCents: c("monthly"), sitesIncluded: Number(f.get("sites")), extraSiteCents: c("extra"), aiIncludedCents: c("ai"), aiMarkupPct: Number(f.get("markup") || 0), active: f.get("active") === "on" } });
+        toast("Plan saved."); await loadOps(); render();
+      } catch (x) { $("#plan-err").textContent = x.message; }
+    };
+  }
   document.querySelectorAll("[data-budget]").forEach((b) => (b.onclick = async () => {
     const v = prompt("Daily AI budget for this website in US dollars (0 to 100). Leave empty for the default.", b.dataset.current || "");
     if (v === null) return;
