@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D101: Hostinger request sent; Meta AI unblocked at the edge; code, deployment and an outward email)
+- Email (owner-approved, owner's Gmail): to support@hostinger.com, subject "Account u579290830: please stop refusing Meta's AI crawler (HTTP 429 for meta-externalagent)"; evidence only, no credentials.
+- Code: `src/autopilot/crawlcache.mjs` (`originRequest`, `FORWARD_UA`); `cloud/autopilot/edge-worker/worker.mjs` (env `ORIGIN_UA_REWRITE`); test in `cloud/autopilot/test/edge.test.mjs`.
+- Checks: `npm test` 784/784; `cloud/autopilot` 14/14; forwarded user agent probed 6/6 200 on erudience.com before deploying.
+- Deployment: `seo-autopilot-edge` PUT 11:08:26 UTC, 31,002 bytes sha256 88263ee5bacb7d449d0a205ac9e499bccad9b0a2a18012cdb94e3492cb793e11, vars kept plus `ORIGIN_UA_REWRITE=on`; temporary file (204), bootstrap Worker and KV removed. Live: Meta user agent 200 on the three home pages (was 429). Rollback: `ORIGIN_UA_REWRITE=off`.
+
 ## 2026-12-15 (D100: checks only; documentation)
 - Cloudflare: seo-god Workers Builds triggers list is empty (owner disconnected the Git build).
 - Meta AI after the crawler cache: origin still answers 429 (10:16-11:30 UTC, 40 of 56 fetches). Probe from this container: `meta-externalagent/1.1` → 429 on erudience.com, excelerrorfinder.com, audioscriptor.com; Googlebot, GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Applebot, Amazonbot, CCBot, Bytespider, facebookexternalhit, meta-externalfetcher and a browser → 200. Origin 429s for browser user agents also seen over 24 h (about 250, source unclear: could be scrapers with browser user agents). erudience.com `.htaccess` read: no user-agent rule. No code change.

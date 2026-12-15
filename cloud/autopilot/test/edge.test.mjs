@@ -146,3 +146,20 @@ test("edge worker: SEO changes are applied to crawler copies too", async () => {
   assert.equal(r.headers.get("x-seo-autopilot-crawl-cache"), "hit");
   assert.match(await r.text(), /<title>New title<\/title>/);
 });
+
+test("edge worker (D101): Meta's AI crawler reaches the origin under the edge user agent only when switched on", async () => {
+  rows = [];
+  const seen = [];
+  const fetchImpl = async (req) => { if (String(req.url || req).includes("/rest/v1/rpc/")) return rpc(req); const ua = req.headers.get("user-agent"); seen.push(ua);
+    return /^meta-externalagent\//.test(ua) ? new Response("no", { status: 429 }) : new Response(PAGE, { headers: { "content-type": "text/html" } }); };
+  let r = await handle(new Request("https://example.com/m", { headers: META }), env, { fetchImpl });
+  assert.equal(r.status, 429);
+  r = await handle(new Request("https://example.com/m", { headers: META }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
+  assert.equal(r.status, 200); assert.match(seen.at(-1), /SEO-Autopilot-Edge\/1\.0; on behalf of meta-externalagent/);
+  // other crawlers and people keep their own user agent
+  await handle(new Request("https://example.com/m", { headers: { "user-agent": "Googlebot/2.1" } }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
+  assert.equal(seen.at(-1), "Googlebot/2.1");
+  // a POST is never rewritten
+  await handle(new Request("https://example.com/m", { method: "POST", body: "x", headers: META }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
+  assert.match(seen.at(-1), /^meta-externalagent\//);
+});

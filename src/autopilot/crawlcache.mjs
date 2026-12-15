@@ -75,3 +75,18 @@ export function decide(hitHeaders, now, freshSeconds = CRAWL_FRESH_SECONDS) {
 
 /** The origin refused or failed: a stale copy is better for the crawler than the error. */
 export const originFailed = (response) => !response || response.status === 429 || response.status >= 500;
+
+// D101 (owner-approved): the owner's host (Hostinger) refuses Meta's AI crawler by user agent with 429 on every site,
+// whatever the load. With ORIGIN_UA_REWRITE="on", the edge asks the owner's own origin for Meta's pages under a stated
+// edge user agent that still names Meta, then hands the page to Meta unchanged. Only GET/HEAD, only Meta's AI agents.
+export const FORWARD_UA = "Mozilla/5.0 (compatible; SEO-Autopilot-Edge/1.0; on behalf of meta-externalagent)";
+const REWRITE_UA = /^meta-external(agent|fetcher)\//i;
+
+/** The request to send to the origin: the same request, or a copy with FORWARD_UA for Meta's crawler when switched on. */
+export function originRequest(request, env = {}) {
+  if (env.ORIGIN_UA_REWRITE !== "on" || !request || !["GET", "HEAD"].includes(request.method)) return request;
+  if (!REWRITE_UA.test(request.headers.get("user-agent") || "")) return request;
+  const headers = new Headers(request.headers);
+  headers.set("user-agent", FORWARD_UA);
+  return new Request(request, { headers });
+}

@@ -9,11 +9,12 @@
 //
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (public by design; the function only returns what pages already show),
 // EDGE_PAUSED ("true" = pass everything through), INDEXNOW_KEY (optional, D94: served at /<key>.txt on every site),
-// CRAWL_CACHE ("off" = crawlers go to the origin every time, D97), CRAWL_CACHE_SECONDS (how long a copy is fresh).
+// CRAWL_CACHE ("off" = crawlers go to the origin every time, D97), CRAWL_CACHE_SECONDS (how long a copy is fresh),
+// ORIGIN_UA_REWRITE ("on" = Meta's AI crawler is fetched from the origin under the edge's user agent, D101).
 
 import { pageKey, rewriteHtml } from "../../../src/autopilot/edge.mjs";
 import { keyResponse } from "../../../src/autopilot/indexnow.mjs";
-import { crawlCacheable, crawlKey, storable, storedHeaders, servedHeaders, decide, originFailed } from "../../../src/autopilot/crawlcache.mjs";
+import { crawlCacheable, crawlKey, storable, storedHeaders, servedHeaders, decide, originFailed, originRequest } from "../../../src/autopilot/crawlcache.mjs";
 
 export const CACHE_SECONDS = 60;
 const READ_TIMEOUT_MS = 1500;
@@ -45,9 +46,10 @@ export const HEALTH_PATH = "/.well-known/seo-autopilot-edge";
 // and AI assistants stop reaching a small host that answers them with 429. People always get the origin.
 export async function originFor(request, env, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch;
+  const upstream = originRequest(request, env);
   const cache = deps.cache;
   const bot = !cache || env.EDGE_PAUSED === "true" || env.CRAWL_CACHE === "off" ? null : crawlCacheable(request);
-  if (!bot) return fetchImpl(request);
+  if (!bot) return fetchImpl(upstream);
   const now = deps.now ? deps.now() : Date.now();
   const key = new Request(crawlKey(request.url));
   let hit = null;
@@ -56,7 +58,7 @@ export async function originFor(request, env, deps = {}) {
   const serve = (label) => new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: servedHeaders(hit.headers, label, now) });
   if (state === "fresh") return serve("hit");
   let origin;
-  try { origin = await fetchImpl(request); } catch (e) { if (state === "stale") return serve("stale"); throw e; }
+  try { origin = await fetchImpl(upstream); } catch (e) { if (state === "stale") return serve("stale"); throw e; }
   if (state === "stale" && originFailed(origin)) return serve("stale");
   if (storable(origin)) {
     try {
