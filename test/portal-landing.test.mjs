@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build, crawlFiles } from "../cloud/portal/build.mjs";
@@ -70,7 +70,11 @@ test("build: crawlable landing in the HTML, indexable, canonical and Open Graph,
   for (const p of ["og:type", "og:title", "og:description", "og:url", "og:site_name"]) assert.match(html, new RegExp(`property="${p}" content="[^"]+"`), p);
   assert.ok(!html.includes("__PUBLIC_URL__"));
   for (const s of ["<h1>An AI SEO team for every website you run</h1>", "How it works", "Give read access", "Approve the plan", "A win/loss scorecard for every change", "Read-only Google access", "A daily budget cap", "Request an invite", "Questions"]) assert.ok(html.includes(s), `in the HTML: ${s}`);
-  assert.ok(!/<script[^>]*\bsrc=|<iframe|<img\b|googletagmanager|gtag\(|connect\.facebook/i.test(html), "no external scripts, frames, pixels or trackers");
+  assert.ok(!/<script[^>]*\bsrc=|<iframe|googletagmanager|gtag\(|connect\.facebook/i.test(html), "no external scripts, frames or trackers");
+  // D77: images only from the portal's own folder (no pixels), and every one the page names is copied by the build.
+  const imgs = [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi)].map((m) => m[1]);
+  assert.deepEqual(imgs, ["overview-example.jpg"]);
+  for (const f of imgs) assert.ok(statSync(join(out, f)).size > 10000, `${f} copied next to index.html`);
   assert.equal(readFileSync(join(out, "robots.txt"), "utf8"), "User-agent: *\nDisallow: /previous-\nSitemap: https://seo.erudience.com/sitemap.xml\n");
   assert.match(readFileSync(join(out, "sitemap.xml"), "utf8"), /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\s*<url><loc>https:\/\/seo\.erudience\.com\/<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod><\/url>\s*<\/urlset>/);
   assert.match(crawlFiles("https://a.test/", "2026-01-02").sitemap, /<loc>https:\/\/a\.test\/<\/loc><lastmod>2026-01-02<\/lastmod>/);

@@ -1,0 +1,23 @@
+# seo-autopilot-runner (D92). Deployed through the Cloudflare API from dist/worker.js (see build.mjs).
+name = "seo-autopilot-runner"
+main = "dist/worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[triggers]
+crons = ["17 * * * *"]
+
+[vars]
+SUPABASE_URL = "https://ymwwwhdlyjnqbxxhtcew.supabase.co"
+PORTAL_URL = "https://seo.erudience.com/"
+NOTICE_FROM = "notices@alerts.erudience.com"
+MAX_SITES = "1"
+MAX_JOBS = "1"
+INDEXNOW_KEY = "1b374513e390fa6060260a26c67e5ddc" # public by design: served at /<key>.txt by the edge Worker (D94)
+# Secrets (set in Cloudflare, never here): ANTHROPIC_API_KEY, SUPABASE_SERVICE_KEY, GOOGLE_KEY_JSON, RUNNER_TOKEN,
+# RESEND_API_KEY; optional D96 sources: CF_ANALYTICS_TOKEN, BING_WEBMASTER_API_KEY
+
+# Notices go out through Cloudflare Email Service; alerts.erudience.com is onboarded to Email Sending.
+[[send_email]]
+name = "EMAIL"

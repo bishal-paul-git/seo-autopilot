@@ -1,5 +1,8 @@
 # Product and business strategy
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [product/MASTER-PLAN.md](product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Where seo-autopilot can go from here, written for the owner and for any session planning work. It is an analysis with a recommendation, not a promise of revenue.
 
 ## What exists

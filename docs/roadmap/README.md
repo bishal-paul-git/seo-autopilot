@@ -1,5 +1,8 @@
 # Roadmap: what is built, what is left
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Each file below is a self-contained brief for a new Claude Code session. Open a session in this repository, tell it to read `CLAUDE.md` and then the brief, and let it work. Briefs are ordered by value; "foundation" ones should come first because the rest build on them. Keep `npm test` green and follow the release procedure in `CLAUDE.md`.
 
 ## Read this first: the owner's product brief

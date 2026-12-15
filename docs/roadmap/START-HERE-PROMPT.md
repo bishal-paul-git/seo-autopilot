@@ -1,5 +1,8 @@
 # Start here: copy-paste prompt for a new Claude Code session
 
+> **Reference only (D72, 2026-12-13).** The plan of record is [../product/MASTER-PLAN.md](../product/MASTER-PLAN.md). Where this file disagrees with it, the plan of record wins.
+
+
 Open Claude Code in `D:\ClaudeCode\seo-autopilot` (clone: `git clone https://github.com/bishal-paul-git/seo-autopilot`), then paste everything in the block below.
 
 ```text

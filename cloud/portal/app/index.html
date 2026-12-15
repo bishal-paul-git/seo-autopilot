@@ -22,25 +22,29 @@ try { var h0 = location.hash || "#/"; document.documentElement.dataset.view = (h
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: mobile-first app. Phone: sticky header, content, bottom tab bar. Desktop: left page rail + wide content. */
+/* Look: Erudience "Family" (D76 option B, chosen in D77). Parent palette: Forest #0E2A22, Emerald #10B981, Paper, Ink, Mint.
+   Every text pair passes WCAG AA (the old accent #0f9d74 gave 3.4:1 on button text). --hl is the brand highlight,
+   --band-* the light section bands, --deep-* the Forest bands and the site summary card. */
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --ink: #0f1419; --muted: #636c78; --line: #e3e6eb; --line-2: #eef0f3;
-  --side: #0c0f14; --side-2: #161b23; --side-ink: #cdd4dd; --side-muted: #7f8995;
-  --accent: #0f9d74; --accent-ink: #ffffff; --accent-soft: #e2f5ed;
-  --warn: #b26a12; --warn-soft: #fdf1e1; --bad: #c2382f; --bad-soft: #fde9e7; --info: #3559c7; --info-soft: #e8eefc;
-  --chart: #0f9d74; --chart-2: #8e9aab;
+  --bg: #fbf9f4; --panel: #ffffff; --ink: #14120e; --muted: #5c584f; --line: #e6e0d4; --line-2: #f1ede4;
+  --side: #0e2a22; --side-2: #18402f; --side-ink: #d9e9e0; --side-muted: #97b8a9;
+  --accent: #0e6b4e; --accent-ink: #ffffff; --accent-soft: #dff2e7;
+  --warn: #9a5a0c; --warn-soft: #fbeedb; --bad: #b3352b; --bad-soft: #fbe5e1; --info: #3559c7; --info-soft: #e8eefc;
+  --chart: #10b981; --chart-2: #b7ab96; --endorse: #10b981;
+  --hl: #10b981; --band-tint: #e6f5ec; --band-line: #c9e8d6; --deep: #0e2a22; --deep-2: #163d31; --deep-ink: #e3efe8; --deep-muted: #a3c4b5;
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0e1116; --panel: #161a21; --ink: #e8ebef; --muted: #98a1ad; --line: #262c35; --line-2: #1d222a;
-  --accent: #34c99c; --accent-ink: #052a1e; --accent-soft: #123328;
+  --bg: #0b0f0d; --panel: #10201a; --ink: #f1ece3; --muted: #a9b5ad; --line: #21372e; --line-2: #172a22;
+  --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #123a2c;
   --warn: #e3a556; --warn-soft: #382a17; --bad: #f07a71; --bad-soft: #3b1d1b; --info: #8ba6f5; --info-soft: #1d2640;
-  --chart: #34c99c; --chart-2: #5b6574; color-scheme: dark } }
+  --chart: #34d399; --chart-2: #6f7a70; --band-tint: #0f1f19; --band-line: #1d3a2e; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #0e1116; --panel: #161a21; --ink: #e8ebef; --muted: #98a1ad; --line: #262c35; --line-2: #1d222a;
-  --accent: #34c99c; --accent-ink: #052a1e; --accent-soft: #123328;
+  --bg: #0b0f0d; --panel: #10201a; --ink: #f1ece3; --muted: #a9b5ad; --line: #21372e; --line-2: #172a22;
+  --accent: #34d399; --accent-ink: #052a1e; --accent-soft: #123a2c;
   --warn: #e3a556; --warn-soft: #382a17; --bad: #f07a71; --bad-soft: #3b1d1b; --info: #8ba6f5; --info-soft: #1d2640;
-  --chart: #34c99c; --chart-2: #5b6574; color-scheme: dark }
+  --chart: #34d399; --chart-2: #6f7a70; --band-tint: #0f1f19; --band-line: #1d3a2e; color-scheme: dark }
 * { box-sizing: border-box }
 html, body { margin: 0 }
 body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent }
@@ -63,7 +67,7 @@ button { font: inherit; color: inherit }
 .rail nav a[aria-current="page"] { background: var(--side-2); color: #fff }
 .rail nav a svg { width: 17px; height: 17px; flex: none; opacity: .85 }
 .rail nav .dot { width: 8px; height: 8px; border-radius: 50%; margin: 0 4px; flex: none }
-.dot.live { background: #34c99c } .dot.setup { background: #e3a556 }
+.dot.live { background: var(--endorse) } .dot.setup { background: #e3a556 }
 .rail .foot { margin-top: auto; font-size: 12px; color: var(--side-muted); padding: 0 8px; line-height: 1.5 }
 
 /* Header */
@@ -261,7 +265,7 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
 .lp-top .lp-in { display: flex; align-items: center; gap: 10px; padding-block: 12px }
 .lp-top .brand b { color: var(--ink) } .lp-top .sp { flex: 1 }
 .lp-hero { background: var(--side); color: var(--side-ink); padding-block: 56px 60px }
-.lp-hero .eyebrow { font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #34c99c; margin: 0 0 14px }
+.lp-hero .eyebrow { font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--endorse); margin: 0 0 14px }
 .lp-hero h1 { color: #fff; font-size: clamp(30px, 6vw, 48px); line-height: 1.08; letter-spacing: -0.03em; max-width: 18ch }
 .lp-hero .lead { color: var(--side-ink); font-size: 17px; margin-top: 16px; max-width: 60ch }
 .lp-hero .for { color: var(--side-muted); font-size: 14px; margin: 14px 0 0 }
@@ -291,6 +295,41 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
 .lp-foot { padding-block: 26px 36px; font-size: 13px; color: var(--muted) }
 .lp-foot .lp-in { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center }
 @media (max-width: 560px) { .lp-top .btn:not(.primary) { display: none } .lp-hero { padding-block: 38px 42px } .lp-sec { padding-block: 36px } .lp-cta .btn { flex: 1 1 auto } }
+/* Family look (D77): front page in sections, brand colour only where it means something. */
+.lp-hero .btn:not(.primary) { border-color: color-mix(in srgb, var(--side-ink) 35%, transparent) }
+.brand-mark svg { stroke: var(--accent-ink) }
+.lp-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center }
+@media (min-width: 900px) { .lp-hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) } }
+.lp-shot { margin: 0 }
+.lp-shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--side-ink) 22%, transparent); box-shadow: 0 18px 50px rgba(0, 0, 0, .35) }
+.lp-shot figcaption { font: 11px var(--mono); color: var(--side-muted); margin-top: 8px }
+.lp-top .lp-by { color: var(--muted) }
+@media (max-width: 420px) { .lp-top .lp-by { display: none } }
+.lp-sec { border-bottom: 0; padding-block: 64px }
+.lp-sec h2::after { content: ""; display: block; width: 44px; height: 3px; border-radius: 2px; background: var(--hl); margin-top: 14px }
+#ways, #get, #faq { background: var(--panel) }
+#what, #safety, #request-invite { background: var(--band-tint) }
+:is(#what, #safety, #request-invite) .card { border-color: var(--band-line) }
+#how { background-color: var(--deep); --ink: #ffffff; --muted: var(--deep-muted); --panel: var(--deep-2); --line: color-mix(in srgb, var(--deep-ink) 14%, transparent); color: var(--deep-ink) }
+#how .lp-steps li::before { background: var(--hl); color: var(--deep) }
+.lp-ic { background: var(--deep); color: var(--hl) }
+.lp-cards .card { transition: border-color .15s, transform .15s }
+.lp-cards .card:hover { border-color: var(--hl); transform: translateY(-2px) }
+.lp-note { background: var(--band-tint); border: 1px solid var(--band-line); border-left: 3px solid var(--hl); border-radius: 10px; padding: 12px 14px; color: var(--ink) }
+.lp-faq details[open] { border-color: var(--hl) }
+.lp-foot { background: var(--deep); color: var(--deep-muted); --muted: var(--deep-muted) }
+.lp-foot a { color: var(--deep-ink) }
+.endorse { display: inline-flex; align-items: center; gap: 6px; font: 500 11px var(--mono); letter-spacing: .04em; text-decoration: none }
+.endorse i { width: 6px; height: 6px; border-radius: 50%; background: var(--endorse) }
+/* Working screens: the site summary is a brand card; notices are tinted, never grey. */
+.card.hero { background: var(--deep); border-color: var(--deep); color: var(--deep-ink); --ink: #ffffff; --muted: var(--deep-muted); --accent: var(--hl); --line-2: color-mix(in srgb, var(--deep-ink) 16%, transparent) }
+.card.hero b { color: #fff }
+.callout { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, transparent) }
+.callout.ok { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent) }
+.callout.info { background: var(--band-tint); border-color: var(--band-line); border-left-color: var(--hl) }
+.rail nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--hl) }
+.kpi { border-top: 3px solid var(--hl) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
 </head>
 <body>
@@ -304,23 +343,37 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
 <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
 <div id="overlay"></div>
 
-<!-- Landing page (D59). Plain HTML so search engines and people without JavaScript read it; no trackers, no images.
+<!-- Landing page (D59). Plain HTML so search engines and people without JavaScript read it; no trackers. One image (D77): the Overview screen with example data, copied next to index.html by build.mjs.
      Every statement describes what the product does today (see DECISIONS D17, D45, D50, D55 to D58): no numbers,
      customers, quotes or awards. Keep it that way. -->
 <div class="lp" id="landing">
   <header class="lp-top"><div class="lp-in">
     <a class="brand" href="#/" aria-label="SEO Autopilot home"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#052a1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></span><b>SEO Autopilot</b></a>
+    <a class="endorse lp-by" href="https://erudience.com" rel="noopener"><i></i>by Erudience</a>
     <span class="sp"></span>
     <a class="btn" href="#request-invite" data-scroll="request-invite">Request an invite</a>
     <a class="btn primary" href="#/login" id="lp-signin">Sign in</a>
   </div></header>
   <main>
-    <section class="lp-hero"><div class="lp-in">
+    <section class="lp-hero"><div class="lp-in lp-hero-grid"><div>
       <p class="eyebrow">Invite-only · hosted service</p>
       <h1>An AI SEO team for every website you run</h1>
       <p class="lead">A team of AI SEO specialists reads your real Search Console, Google Analytics and website data, finds what to fix, drafts the changes, checks its own work, and waits for your approval on anything risky.</p>
       <div class="lp-cta"><a class="btn primary" href="#request-invite" data-scroll="request-invite">Request an invite</a><a class="btn" href="#/login">Sign in</a></div>
       <p class="for">For business owners and agencies who look after several websites.</p>
+    </div>
+    <figure class="lp-shot"><img src="overview-example.jpg" width="1280" height="860" alt="The Overview screen of SEO Autopilot for a website, with example data" decoding="async"><figcaption>The Overview of a connected website. Example data.</figcaption></figure>
+    </div></section>
+
+    <section class="lp-sec" id="ways"><div class="lp-in">
+      <h2>Ways to use it</h2>
+      <p class="lead">The same engine, four ways in. Pick what fits how you work.</p>
+      <div class="lp-cards">
+        <div class="card"><h3>Hosted portal</h3><p>Invite-only. Connect a site by its address and give Google read access.</p></div>
+        <div class="card"><h3>Your own GitHub</h3><p>Install the open-source engine with your own keys; jobs run as GitHub Actions.</p></div>
+        <div class="card"><h3>Command line</h3><p>Run audits and reports from a terminal with npx github:bishal-paul-git/seo-autopilot.</p></div>
+        <div class="card"><h3>AI assistants (MCP)</h3><p>A read-only MCP server lets Claude and other assistants use the data.</p></div>
+      </div>
     </div></section>
 
     <section class="lp-sec" id="what"><div class="lp-in">
@@ -397,7 +450,7 @@ details.adv { margin-top: 16px } details.adv > summary { cursor: pointer; font-w
       </div>
     </div></section>
   </main>
-  <footer class="lp-foot"><div class="lp-in"><span>SEO Autopilot</span><a href="https://github.com/bishal-paul-git/seo-autopilot" rel="noopener">Open source on GitHub</a><a href="#/login">Sign in</a></div></footer>
+  <footer class="lp-foot"><div class="lp-in"><a class="endorse" href="https://erudience.com" rel="noopener"><i></i>SEO Autopilot is an Erudience product</a><a href="https://github.com/bishal-paul-git/seo-autopilot" rel="noopener">Open source on GitHub</a><a href="#/login">Sign in</a></div></footer>
 </div>
 
 <script>
@@ -487,7 +540,7 @@ const I = {
   flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 7h4a2 2 0 0 1 2 2v5"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
 };
-const PAGES = [["overview", "Overview", I.home], ["pipeline", "Live pipeline", I.flow], ["connections", "Connections", I.plug], ["traffic", "Traffic", I.trend], ["keywords", "Keywords", I.key], ["pages", "Pages", I.page], ["locations", "Locations", I.pin], ["plan", "Coming next", I.plan], ["report", "Weekly report", I.report], ["god", "SEO God", I.spark], ["scorecard", "Results of changes", I.report], ["brief", "Business brief", I.page], ["requests", "Requests", I.inbox], ["approvals", "Approvals", I.check], ["team", "SEO team", I.team], ["connect", "Connection", I.plug]];
+const PAGES = [["overview", "Overview", I.home], ["pipeline", "Live pipeline", I.flow], ["connections", "Connections", I.plug], ["traffic", "Traffic", I.trend], ["keywords", "Keywords", I.key], ["pages", "Pages", I.page], ["locations", "Locations", I.pin], ["plan", "Coming next", I.plan], ["report", "Weekly report", I.report], ["god", "SEO God", I.spark], ["changes", "Autopilot changes", I.check], ["scorecard", "Results of changes", I.report], ["brief", "Business brief", I.page], ["requests", "Requests", I.inbox], ["approvals", "Approvals", I.check], ["team", "SEO team", I.team], ["connect", "Connection", I.plug]];
 const AGENCY_ONLY = new Set(["god", "brief", "approvals", "team", "connect", "agent", "scorecard"]); // never shown to clients (D27: reporting only)
 const MOBILE_TABS = ["overview", "traffic", "keywords", "pages"];
 const ACCOUNT_ONLY = new Set(["pipeline", "connections"]); // need a signed-in agency member or client user: not on anonymous share links
@@ -1071,9 +1124,81 @@ async function loadOps() {
   const [overview, health, gsc, alerts] = await Promise.all([rpc("agency_overview").catch((e) => ({ error: e.message })), rpc("platform_health", { p_days: 1 }).catch((e) => (/not allowed/i.test(e.message) ? null : { error: e.message })), rpc("gsc_sites").catch(() => null), rpc("ops_alerts").catch((e) => ({ error: e.message }))]);
   const [googleConflicts, invites] = Array.isArray(gsc) ? await Promise.all([rpc("google_conflicts").catch(() => null), rpc("invite_requests_list").catch(() => null)]) : [null, null]; // D56, D59: platform admins
   const quality = await rpc("agency_quality", { p_days: 7 }).catch(() => null); // D67: before the migration, simply not shown
-  OPS = { overview, health, gsc, alerts, googleConflicts, invites, quality }; // health, gsc and invites are null for everyone who is not a platform admin
+  const runner = Array.isArray(gsc) ? await loadRunner() : null; // D103: platform admins only
+  // D105: billing (before the migration, simply not shown); every agency and the plan editor for platform admins.
+  const [billing, plans, billingAll] = await Promise.all([rpc("autopilot_billing").catch(() => null), rpc("autopilot_plans").catch(() => null), Array.isArray(gsc) ? rpc("autopilot_billing_all").catch(() => null) : null]);
+  OPS = { overview, health, gsc, alerts, googleConflicts, invites, quality, runner, billing, plans, billingAll }; // health, gsc and invites are null for everyone who is not a platform admin
+}
+// D103: the new system's hourly worker reports which of its secrets are set (names only) and when it last ran.
+async function loadRunner() {
+  if (!CFG.runnerUrl) return null;
+  try { const r = await fetch(`${CFG.runnerUrl}/health`, { cache: "no-store" }); return r.ok ? await r.json() : { error: `answered ${r.status}` }; }
+  catch (e) { return { error: "could not be reached" }; }
+}
+const RUNNER_WHERE = "Cloudflare → Workers &amp; Pages → seo-autopilot-runner → Settings → Variables and Secrets → Add, type Secret.";
+const RUNNER_ITEMS = [
+  ["SUPABASE_SERVICE_KEY", "Database key", "Switches the hourly worker on: nothing runs or sends without it. Supabase → Project settings → API keys → secret key."],
+  ["ANTHROPIC_API_KEY", "AI key", "The AI jobs (report-only sites get proposals; nothing changes on a site without its mode allowing it)."],
+  ["GOOGLE_KEY_JSON", "Google key", "Search Console results of applied changes and the 14-day watch. The same service account JSON as the live system."],
+  ["CF_ANALYTICS_TOKEN", "Crawler visits", "Weekly search-engine and AI-assistant visits, and same-day crawler alerts. A Cloudflare API token with Zone · Read and Analytics · Read."],
+  ["BING_WEBMASTER_API_KEY", "Bing", "Weekly Bing clicks, impressions and crawl errors. Bing Webmaster Tools → Settings → API access."],
+];
+function runnerCard(h) {
+  if (!h) return "";
+  const head = '<div class="ch"><h2>Autopilot setup</h2><p>Platform admins only</p></div>';
+  if (h.error) return `<div class="card">${head}<p class="xs muted" style="margin:0">The hourly worker ${esc(h.error)}. Nothing is lost: the live system above keeps running.</p></div>`;
+  const miss = new Set(h.missing || []), src = h.sources || {};
+  const has = { CF_ANALYTICS_TOKEN: !!src.crawlers, BING_WEBMASTER_API_KEY: !!src.bing };
+  const set = (k) => (k in has ? has[k] : !miss.has(k));
+  const fresh = h.lastTickAt && Date.now() - Date.parse(h.lastTickAt) < 2 * 3600e3;
+  const state = !set("SUPABASE_SERVICE_KEY") ? ["Idle: needs the database key", "warn"] : fresh ? ["Running", "ok"] : ["Not run in the last 2 hours", "warn"];
+  const todo = RUNNER_ITEMS.filter(([k]) => !set(k)).length;
+  return `<div class="card pad0">${head}<p class="xs muted" style="margin:0;padding:0 16px 8px">The new system's hourly worker: <span class="pill ${state[1]}"><i></i>${state[0]}</span> Last run ${esc(ago(h.lastTickAt))}. ${todo ? `${fmt(todo)} to add. Where: ${RUNNER_WHERE} Only names are shown here, never values.` : "Every secret is set."}</p>
+    <div class="list">${RUNNER_ITEMS.map(([k, name, why]) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${name} <code class="xs">${k}</code></div><div class="s">${why}</div></div><span class="pill ${set(k) ? "ok" : "warn"}"><i></i>${set(k) ? "Set" : "Missing"}</span></div>`).join("")}
+    <div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">Email</div><div class="s">Notices and the Monday email.</div></div><span class="pill ${h.email ? "ok" : "warn"}"><i></i>${h.email ? (h.email === "cloudflare" ? "Cloudflare Email" : "Resend") : "Not set"}</span></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">IndexNow</div><div class="s">Pages a change touched are sent to Bing and other IndexNow engines.</div></div><span class="pill ${h.indexnow ? "ok" : "warn"}"><i></i>${h.indexnow ? "On" : "Off"}</span></div></div></div>`;
 }
 const ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+// D105: what an agency pays Erudience. Plans and prices are data set by platform admins; Stripe takes the card.
+const cents = (c) => "$" + (Number(c || 0) / 100).toFixed(2);
+const BILL_STATUS = { active: ["Paid by card", "ok"], trialing: ["Trial", "ok"], manual: ["Invoiced by hand", "info"], incomplete: ["Payment not finished", "warn"], past_due: ["Payment failed: update the card", "bad"], unpaid: ["Unpaid", "bad"], canceled: ["Cancelled", ""], none: ["No plan", ""] };
+const planLine = (p) => `${cents(p.monthlyCents)} a month · ${fmt(p.sitesIncluded)} websites included, then ${cents(p.extraSiteCents)} each · ${cents(p.aiIncludedCents)} of AI work included; above that, AI cost ${Number(p.aiMarkupPct) ? `+ ${fmt(p.aiMarkupPct, 2)}%` : "at cost"}`;
+function billingCard(rows, plans) {
+  if (!Array.isArray(rows) || !rows.length) return "";
+  const active = (plans || []).filter((p) => p.active);
+  return rows.map((b) => {
+    const st = BILL_STATUS[b.status] || [b.status, ""], bill = b.bill, p = b.plan;
+    const head = `<div class="ch"><h2>Billing${rows.length > 1 ? ` · ${esc(b.agency)}` : ""}</h2><span class="pill ${st[1]}"><i></i>${esc(st[0])}</span></div>`;
+    const period = `${esc(String(b.from).slice(0, 10))} to ${esc(String(b.to).slice(0, 10))}`;
+    if (!p) {
+      const choose = active.length ? `<div class="list">${active.map((x) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${esc(x.name)}</div><div class="s">${planLine(x)}</div></div>${x.stripe && CFG.runnerUrl ? `<button class="btn primary" data-subscribe="${esc(x.id)}" data-org="${esc(b.org)}">Pay by card</button>` : '<span class="xs muted">Card payment not open yet</span>'}</div>`).join("")}</div>` : '<p class="xs muted" style="margin:0">Plans are not published yet. Erudience will set yours up.</p>';
+      return `<div class="card">${head}<p class="xs muted" style="margin:0 0 8px">${fmt(b.sites)} websites. AI work so far this period (${period}): ${cents(b.aiCents)}. Choose a plan; the card is taken by Stripe, never stored here.</p>${choose}<div class="err" id="bill-err-${esc(b.org)}"></div></div>`;
+    }
+    const left = bill.aiLeftCents > 0 ? `${cents(bill.aiLeftCents)} left` : `${cents(bill.aiOverCents)} above the allowance, billed ${cents(bill.aiOverBilledCents)}`;
+    return `<div class="card">${head}<p class="xs muted" style="margin:0 0 8px"><b>${esc(p.name)}</b>: ${planLine(p)}. This period: ${period}.</p>
+      <div class="grid g4">${kpi("Websites", `${fmt(b.sites)} / ${fmt(p.sitesIncluded)}`, null, bill.extraSites ? `${fmt(bill.extraSites)} extra: ${cents(bill.extraCents)}` : "Within the plan.")}${kpi("AI work", cents(b.aiCents), null, `${cents(p.aiIncludedCents)} included; ${left}. Work keeps running above it.`)}${kpi("Bill so far", cents(bill.totalCents), null, "Plan, extra websites and AI above the allowance. Final at the end of the period.")}${kpi("Plan", cents(p.monthlyCents), null, "A month.")}</div>
+      ${b.stripe && CFG.runnerUrl ? `<div style="margin-top:8px"><button class="btn" data-billportal="${esc(b.org)}">Manage card and invoices</button></div>` : ""}<div class="err" id="bill-err-${esc(b.org)}"></div></div>`;
+  }).join("");
+}
+function plansAdminCard(plans, all) {
+  if (!Array.isArray(all)) return "";
+  const opts = (sel) => `<option value="">No plan</option>${(plans || []).map((p) => `<option value="${esc(p.id)}"${p.id === sel ? " selected" : ""}>${esc(p.name)}${p.active ? "" : " (hidden)"}</option>`).join("")}`;
+  return `<div class="card pad0"><div class="ch"><h2>Plans and agencies</h2><p>Platform admins only</p></div>
+    <div class="list">${(plans || []).map((p) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${esc(p.name)} <code class="xs">${esc(p.id)}</code></div><div class="s">${planLine(p)}</div></div><span class="pill ${p.active ? "ok" : ""}">${p.active ? "Published" : "Hidden"}</span><span class="pill ${p.stripe ? "ok" : "warn"}">${p.stripe ? "Stripe prices set" : "No Stripe price"}</span><button class="btn" data-planedit="${esc(p.id)}">Edit</button></div>`).join("") || '<div class="empty">No plans yet. Add one below; agencies see only published plans.</div>'}</div>
+    <form id="plan-form" style="padding:12px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end">
+      <label class="xs">Id<input name="id" required pattern="[a-z0-9-]{2,30}" placeholder="agency"></label><label class="xs">Name<input name="name" required placeholder="Agency"></label>
+      <label class="xs">Monthly ($)<input name="monthly" type="number" min="0" step="0.01" required></label><label class="xs">Websites included<input name="sites" type="number" min="0" required></label>
+      <label class="xs">Extra website ($)<input name="extra" type="number" min="0" step="0.01" value="0"></label><label class="xs">AI included ($)<input name="ai" type="number" min="0" step="0.01" value="0"></label>
+      <label class="xs">AI markup (%)<input name="markup" type="number" min="0" max="500" step="0.01" value="0"></label><label class="xs"><input name="active" type="checkbox"> Published</label>
+      <button class="btn primary">Save plan</button></form><div class="err" id="plan-err" style="padding:0 16px 8px"></div>
+    <div class="list">${all.map((b) => `<div class="row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><div class="t">${esc(b.agency)}</div><div class="s">${fmt(b.sites)} websites · AI ${cents(b.aiCents)} this period${b.bill ? ` · bill so far ${cents(b.bill.totalCents)}` : ""}</div></div><span class="pill ${(BILL_STATUS[b.status] || ["", ""])[1]}">${esc((BILL_STATUS[b.status] || [b.status])[0])}</span><select data-assign="${esc(b.org)}"${b.stripe ? ' disabled title="Paid by card: change it in Stripe"' : ""}>${opts(b.plan?.id)}</select></div>`).join("")}</div></div>`;
+}
+async function billingCall(path, org, plan) {
+  const r = await fetch(`${CFG.runnerUrl}/billing/${path}`, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ org, plan }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.url) throw new Error(j.error || `billing answered ${r.status}`);
+  location.href = j.url;
+}
 // D67: how often an AI report needed a person, this week against the week before.
 function qualityCard(q) {
   if (!q || !q.now) return "";
@@ -1108,7 +1233,7 @@ function pOps() {
   <div class="card pad0"><div class="ch"><h2>Websites</h2></div><div class="list">${o.map((s) => { const p = STRAT_PILL[s.strategy] || ["No strategy yet", ""]; return `<div class="row" style="flex-wrap:wrap;gap:8px">
     <div style="flex:1;min-width:200px"><div class="t"><a href="#/s/${esc(s.id)}/god">${esc(s.name)}</a></div><div class="s">${esc(host(s.url))} · planned ${esc(ago(s.lastPlanned))}${s.lastError ? ` · <span style="color:var(--bad,#c33)">${esc(s.lastError)}</span>` : ""}</div></div>
     <span class="pill ${p[1]}">${p[0]}</span>${Number(s.waiting) ? `<span class="pill warn">${fmt(s.waiting)} waiting</span>` : ""}${Number(s.requests) ? `<span class="pill info"><a href="#/s/${esc(s.id)}/requests">${fmt(s.requests)} requests</a></span>` : ""}${Number(s.escalated) ? `<span class="pill bad">${fmt(s.escalated)} stuck</span>` : ""}${s.status === "paused" ? '<span class="pill">paused</span>' : ""}<span class="xs muted">${usd(s.spendMonth)} this month · ${usd(s.spendLastMonth || 0)} last month · budget ${s.budgetUsd != null ? `${usd(s.budgetUsd)}/day` : `default${s.appliedBudgetUsd != null ? ` (${usd(s.appliedBudgetUsd)}/day)` : ""}`}</span>${s.canSetBudget ? `<button class="btn" data-budget="${esc(s.id)}" data-current="${s.budgetUsd ?? ""}">Daily budget</button>` : ""}</div>`; }).join("") || '<div class="empty">No websites yet.</div>'}</div></div>`;
-  html += qualityCard(OPS.quality) + usageCard();
+  html += billingCard(OPS.billing, OPS.plans) + plansAdminCard(OPS.plans, OPS.billingAll) + runnerCard(OPS.runner) + qualityCard(OPS.quality) + usageCard();
   if (h?.error) html += `<div class="card"><div class="ch"><h2>Scheduler (platform)</h2></div>${failNote("The scheduler's health", h.error)}</div>`;
   else if (h) {
     const c = h.control || {}, u = h.usage || {}, pct = ((Number(u.invocations || 0) / 100000) * 100).toFixed(2);
@@ -1247,7 +1372,7 @@ function pPortfolio() {
   const rows = PORTFOLIO.sites || [], live = rows.filter((r) => r.status !== "paused");
   const need = live.filter((r) => r.attention > 0).length, sum = (k) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
   const agencies = new Set(rows.map((r) => r.agency)).size > 1;
-  const name = (r) => `<a href="#/s/${esc(r.site)}/overview"><b>${esc(r.name)}</b></a><div class="xs muted">${esc(host(r.url))}${agencies ? ` · ${esc(r.agency)}` : ""}</div>${pfGoogle(r)}`;
+  const name = (r) => `<a href="#/s/${esc(r.site)}/overview"><b>${esc(r.name)}</b></a><div class="xs muted">${esc(host(r.url))}${agencies ? ` · ${esc(r.agency)}` : ""}</div>${pfGoogle(r)}${pfEdge(r)}`;
   const why = (r) => (r.status === "paused" ? '<div class="pf-why">Paused: the SEO team does no work here.</div>' : r.reasons?.length ? `<div class="pf-why">${esc(r.reasons.join(" · "))}</div>` : '<div class="pf-why">Nothing needs you.</div>');
   const status = (r) => { const [c, t] = PF_STATUS[r.status] || ["", r.status || "Unknown"]; return `<span class="pill ${c}"><i></i>${esc(t)}</span>`; };
   const head = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h1>Portfolio</h1><p class="lead">Every website on one page. The ones that need you are at the top: stopped work, alerts, stale data, falling clicks, changes that lost traffic, decisions waiting, pages not in Google.</p></div><a class="btn primary" href="#/add">${I.plus}Connect a website</a></div>`;
@@ -1384,7 +1509,7 @@ function pConnections(s) {
   const list = p.connections || [];
   const ok = list.filter((c) => c.state === "connected").length;
   return `<div><h1>Connections</h1><p class="lead">Everything that feeds the SEO team for ${esc(host(s.url))}. ${fmt(ok)} of ${fmt(list.filter((c) => c.state !== "off").length)} connected.${p.agency ? "" : " Nothing here needs a password or a key from you."}</p></div>
-    ${setupCard(s)}<div class="conn-grid">${list.map((c) => `<div class="conn ${esc(c.state)}"><div style="display:flex;align-items:center;gap:8px"><span class="dotlive ${CONN_TONE[c.state]}"></span><b style="flex:1">${esc(c.name)}</b><span class="pill ${CONN_TONE[c.state] === "busy" ? "info" : CONN_TONE[c.state] || ""}">${esc(CONN_TEXT[c.state] || c.state)}</span></div>
+    ${setupCard(s)}${cfCard(s)}<div class="conn-grid">${list.map((c) => `<div class="conn ${esc(c.state)}"><div style="display:flex;align-items:center;gap:8px"><span class="dotlive ${CONN_TONE[c.state]}"></span><b style="flex:1">${esc(c.name)}</b><span class="pill ${CONN_TONE[c.state] === "busy" ? "info" : CONN_TONE[c.state] || ""}">${esc(CONN_TEXT[c.state] || c.state)}</span></div>
       <div class="xs">${esc(c.detail || "")}</div>${c.at ? `<div class="xs muted">Last: ${esc(ago(c.at))}</div>` : ""}
       ${["missing", "error"].includes(c.state) && how[c.key] ? `<div class="xs muted" style="border-top:1px solid var(--line);padding-top:6px">${how[c.key]}</div>` : ""}</div>`).join("")}</div>
     ${p.agency ? `<details class="adv" id="adv"><summary>Advanced: connect a GitHub run</summary><p class="xs muted" style="margin:4px 0 0">For websites whose code is in GitHub and that run SEO Autopilot's daily workflow. Not needed for read access above.</p>${setupGuide(s)}</details>` : ""}`;
@@ -1458,13 +1583,82 @@ async function loadGoogleEmail() {
 function setupCard(s) {
   const g = s.google, p = s.pipe, gh = (p?.connections || []).find((c) => c.key === "github");
   const scanned = (p?.connections || []).find((c) => c.key === "scan")?.state === "connected" || s.status === "live";
-  const gDone = !!(g?.gscProperty || g?.ga4Property), ghDone = gh?.state === "connected";
+  const gDone = !!(g?.gscProperty || g?.ga4Property), ghDone = gh?.state === "connected", edgeLive = s.edge?.live === true;
   const step = (n, cls, title, body) => `<li class="${cls}"><span class="sn">${cls === "done" ? "✓" : n}</span><div style="min-width:0;flex:1"><b>${title}</b>${body}</div></li>`;
-  return `<div class="card setup" id="setup"><div class="ch"><h2>Set up</h2><span class="pill ${gDone ? "ok" : ""}">${1 + (gDone ? 1 : 0) + (ghDone ? 1 : 0)} of 3</span></div><ol class="steps">
+  return `<div class="card setup" id="setup"><div class="ch"><h2>Set up</h2><span class="pill ${gDone ? "ok" : ""}">${1 + (gDone ? 1 : 0) + (edgeLive ? 1 : 0)} of 3</span></div><ol class="steps">
     ${step(1, "done", "Website", `<div class="xs muted">${esc(host(s.url))} · ${scanned ? "scanned" : "first scan running"}</div>`)}
     ${step(2, gDone ? "done" : "now", "Give us read access", googleStep(s, g))}
-    ${step(3, ghDone ? "done" : "", `GitHub <span class="xs muted">optional</span>`, `<div class="xs muted">${ghDone ? "The daily run reports here." : mode === "agency" ? "Only for websites whose code is in GitHub: approved changes become pull requests. See <b>Advanced</b> below." : "Your SEO team sets this up if your website's code is in GitHub."}</div>`)}
+    ${step(3, edgeLive ? "done" : "", "Changes to the website: Cloudflare", `<div class="xs muted">${edgeLive ? "The edge service is in front of this website." : `The website's address goes through Cloudflare, so the SEO team can change titles, descriptions, headings and structured data without touching its code. See <b>Connect through Cloudflare</b> below.${ghDone ? " The daily GitHub run also reports here." : ""}`}</div>`)}
   </ol></div>`;
+}
+
+// Connect through Cloudflare (D85): every website's changes reach it through the edge service (D83) in front of it. The
+// card checks two things live from the browser: whether the domain's DNS is on Cloudflare (public DNS-over-HTTPS) and
+// whether the edge service answers on the website (its health address). The steps say what to do and where; the moves
+// that change live traffic (proxy, route, switching changes on) are done by the platform admin after the checks.
+const DOH = () => window.__DOH || "https://cloudflare-dns.com/dns-query";
+async function getJson(url, ms = 5000, headers = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { headers, signal: ctl.signal }); return r.ok ? await r.json() : null; } finally { clearTimeout(t); }
+}
+async function checkEdge(s) {
+  const h = siteHost(s.url); if (!h) return;
+  // Reserved names (RFC 2606/6761) never resolve on the internet: nothing to ask.
+  if (/\.(test|example|invalid|localhost)$/.test(h) && !window.__EDGE_BASE) { s.edge = { busy: false, at: Date.now(), apex: h, servers: null, onCf: null, live: false }; return paintEdge(s); }
+  s.edge = { ...(s.edge || {}), busy: true }; paintEdge(s);
+  const apex = h.split(".").length > 2 && /\.(co|org|ac|gov|net|com)\.[a-z]{2}$/.test(h) ? h.split(".").slice(-3).join(".") : h.split(".").slice(-2).join(".");
+  const [ns, health] = await Promise.all([
+    getJson(`${DOH()}?name=${encodeURIComponent(apex)}&type=NS`, 5000, { accept: "application/dns-json" }).catch(() => null),
+    getJson(`${window.__EDGE_BASE || `https://${h}`}/.well-known/seo-autopilot-edge`).catch(() => null),
+  ]);
+  const servers = ns?.Answer ? ns.Answer.filter((a) => a.type === 2).map((a) => String(a.data || "").replace(/\.$/, "").toLowerCase()) : null;
+  s.edge = { busy: false, at: Date.now(), apex, servers, onCf: servers ? servers.some((x) => x.endsWith(".ns.cloudflare.com")) : null,
+    live: health?.ok === true && health.service === "seo-autopilot-edge", paused: health?.paused === true };
+  paintEdge(s);
+}
+function edgeStatus(s) {
+  const e = s.edge || {};
+  if (e.busy && !e.at) return '<span class="pill">Checking…</span>';
+  const dns = e.onCf === true ? '<span class="pill ok">DNS on Cloudflare</span>' : e.onCf === false ? `<span class="pill warn">DNS not on Cloudflare</span> <span class="xs muted">now: ${esc((e.servers || []).join(", ") || "unknown")}</span>` : '<span class="pill">DNS could not be checked</span>';
+  const edge = e.live ? `<span class="pill ok">Edge service live${e.paused ? " (paused)" : ""}</span>` : '<span class="pill warn">Edge service not in front yet</span>';
+  return `${dns} ${edge} <button class="btn" type="button" data-cfcheck="1">Check again</button>${e.at ? ` <span class="xs muted">Checked ${esc(ago(new Date(e.at).toISOString()))}.</span>` : ""}`;
+}
+function paintEdge(s) {
+  const el = document.getElementById("cf-status"); if (el && CUR_SITE && CUR_SITE.id === s.id) el.innerHTML = edgeStatus(s);
+  for (const x of document.querySelectorAll(`[data-pfedge="${CSS.escape(String(s.id))}"]`)) x.innerHTML = pfEdgePill(s);
+}
+// The portfolio shows each website's Cloudflare state with the same two checks, cached per website for 5 minutes.
+const PF_EDGE = {};
+function pfEdgePill(e) {
+  const x = e.edge || {}, to = `href="#/s/${esc(e.id)}/connections"`;
+  if (!x.at) return '<span class="xs muted">Cloudflare: checking…</span>';
+  if (x.live) return `<span class="pill ok">Cloudflare: edge live${x.paused ? " (paused)" : ""}</span>`;
+  if (x.onCf) return `<a class="pill info" ${to}>Cloudflare: DNS moved, edge not on yet</a>`;
+  return x.onCf === false ? `<a class="pill warn" ${to}>Not on Cloudflare yet</a>` : '<span class="xs muted">Cloudflare: not checked</span>';
+}
+function pfEdge(r) {
+  const e = PF_EDGE[r.site] || (PF_EDGE[r.site] = { id: r.site, url: r.url });
+  if (!e.edge || (!e.edge.busy && Date.now() - (e.edge.at || 0) > 300000)) setTimeout(() => checkEdge(e), 0);
+  return `<div class="xs pf-g" data-pfedge="${esc(r.site)}">${pfEdgePill(e)}</div>`;
+}
+function cfCard(s) {
+  if (!s.edge || (!s.edge.busy && Date.now() - (s.edge.at || 0) > 300000)) setTimeout(() => checkEdge(s), 0);
+  const h = esc(siteHost(s.url)), e = s.edge || {};
+  const now = e.live ? 4 : e.onCf ? 3 : 1;
+  const li = (n, title, body) => `<li class="${n < now ? "done" : n === now ? "now" : ""}"><span class="sn">${n < now ? "✓" : n}</span><div style="min-width:0;flex:1"><b>${title}</b><div class="xs">${body}</div></div></li>`;
+  return `<div class="card setup" id="cf"><div class="ch"><h2>Connect through Cloudflare</h2><span class="pill">recommended</span></div>
+    <p class="xs" style="margin:0;padding:0 16px 8px">Cloudflare sits between visitors and ${h}. The website itself and its hosting stay as they are; the SEO team's changes (titles, descriptions, main headings, structured data) are added as pages pass through, and are undone within a minute. If someone edits the same text in the website itself, the website's own text wins. Cloudflare's Free plan is enough.</p>
+    <div id="cf-status" class="xs" style="padding:0 16px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${edgeStatus(s)}</div>
+    <ol class="steps">
+      ${li(1, "Add the domain to Cloudflare", `<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">dash.cloudflare.com</a> › <b>Add a domain</b> › type <b>${esc(e.apex || h)}</b> › choose the <b>Free</b> plan. Cloudflare copies the DNS records it can find. Use the account the website owner controls; for websites the agency runs itself, the agency's account.`)}
+      ${li(2, "Check every DNS record before switching", `Compare Cloudflare's list with the records at your current DNS host (for Hostinger: <a href="https://hpanel.hostinger.com/domains" target="_blank" rel="noopener">hPanel › Domains</a> › the domain › <b>DNS / Nameservers</b>). Every A, AAAA and CNAME record, and above all the email records: <b>MX</b> and the <b>TXT</b> records for SPF, DKIM and DMARC. A missing email record stops email. Set every record to <b>DNS only</b> (grey cloud) for now, so nothing changes yet.`)}
+      ${li(3, "Change the nameservers", `${e.onCf ? "Done: the domain uses Cloudflare's nameservers." : `At the company where the domain is registered (Hostinger: hPanel › Domains › the domain › <b>DNS / Nameservers › Change nameservers</b>) enter the two nameservers Cloudflare shows. Cloudflare emails you when the domain is <b>Active</b>: usually within an hour, at most a day. The website keeps working during the switch.`} Then in Cloudflare: <b>SSL/TLS › Overview › Full (strict)</b>. The host needs a valid certificate; Hostinger gives one free.`)}
+      ${li(4, "The SEO team switches it on", `${e.live ? "Done: the edge service answers on this website." : "Tell your SEO team the domain is active. They turn the proxy on for the website (orange cloud) and add the edge service, check that pages, forms and the sitemap still load, and then switch changes on, first in report-only mode."} Undo at any time: remove the edge service, or set the records back to <b>DNS only</b>.`)}
+    </ol>
+    <details class="adv"><summary>Other ways</summary><ul class="xs" style="margin:6px 0 0;padding-left:18px">
+      <li><b>Your own Cloudflare account with a limited key.</b> Coming: you create a Cloudflare API token limited to this domain, and the edge service is installed in your own account. Until then, the steps above in your account plus your SEO team's help.</li>
+      <li><b>GitHub pull requests.</b> For websites whose code is in GitHub: approved changes become pull requests a person merges. ${mode === "agency" ? "See <b>Advanced</b> below." : "Your SEO team sets it up."}</li>
+      <li><b>Advice only.</b> When neither is possible, the team still reports what to change and why; a person makes the change.</li></ul></details></div>`;
 }
 function googleStep(s, g) {
   if (!g) return '<div class="xs muted">Not available yet.</div>';
@@ -1504,6 +1698,7 @@ async function refreshGoogle(s) {
   s.google = await rpc("site_google", { p_site: s.id }).catch(() => s.google);
   if (/\/connections$/.test(location.hash)) $("#page").innerHTML = pConnections(s); else render();
 }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-cfcheck]") && CUR_SITE) checkEdge(CUR_SITE); });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-gact]"); if (!b) return;
   const s = [...SITES, ...CLIENT_SITES].find((x) => x.id === b.dataset.site); if (!s) return;
@@ -1553,16 +1748,16 @@ let CUR_SITE = null;
 /* ---------- Shell ---------- */
 let mode = "agency", clientAccount = false;
 const link = (s, page) => `#/${mode === "client" ? (clientAccount ? "k" : "c") : "s"}/${s.key}/${page}`;
-const visible = ([k]) => !(mode === "client" && AGENCY_ONLY.has(k)) && !((k === "requests" || ACCOUNT_ONLY.has(k)) && mode === "client" && !clientAccount);
+const visible = ([k]) => !(mode === "client" && AGENCY_ONLY.has(k)) && !((k === "requests" || k === "changes" || ACCOUNT_ONLY.has(k)) && mode === "client" && !clientAccount);
 const brandMark = '<span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#052a1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></span>';
 function shell(s, page) {
   const pages = PAGES.filter(visible).map(([k, t, ic]) => [k, k === "requests" && mode === "agency" ? "Client requests" : t, ic]);
   $("#rail").innerHTML = `<a class="brand" href="${mode === "client" && s ? link(s, "overview") : "#/"}">${brandMark}<span><b>${mode === "client" && s ? esc(s.name) : "SEO Autopilot"}</b><span>${mode === "client" ? (s?.brand?.name ? `SEO dashboard by ${esc(s.brand.name)}` : "SEO dashboard") : "Workspace"}</span></span></a>
     ${s ? `<div><div class="lbl">Dashboard</div><nav>${pages.map(([k, t, ic]) => `<a href="${link(s, k)}" aria-current="${k === page ? "page" : "false"}">${ic}${t}</a>`).join("")}</nav></div>` : ""}
     ${mode === "client" && clientAccount ? `<div><div class="lbl">Account</div><nav>${CLIENT_SITES.length > 1 ? `<a href="#/">${I.grid}Your websites</a>` : ""}<a href="#/notes" aria-current="${page === "notes" ? "page" : "false"}">${I.inbox}Notifications${unreadBadge()}</a><a href="#/logout">${I.out}Sign out</a></nav></div>` : ""}
-    ${mode === "agency" && session ? `<div><div class="lbl">Websites</div><nav><a href="#/" aria-current="${!s && page !== "add" ? "page" : "false"}">${I.grid}Portfolio</a>${SITES.map((x) => `<a href="#/s/${x.key}/overview" aria-current="${s && x.key === s.key ? "page" : "false"}"><span class="dot ${x.status === "live" ? "live" : "setup"}"></span>${esc(x.name)}</a>`).join("")}<a href="#/add" aria-current="${page === "add" ? "page" : "false"}">${I.plus}Connect a website</a><a href="#/notes" aria-current="${page === "notes" ? "page" : "false"}">${I.inbox}Notifications${unreadBadge()}</a><a href="#/ops" aria-current="${page === "ops" ? "page" : "false"}">${I.report}Operations</a><a href="#/team" aria-current="${page === "teampage" ? "page" : "false"}">${I.people}Team and brand</a><a href="#/logout">${I.out}Sign out</a></nav></div>` : ""}
+    ${mode === "agency" && session ? `<div><div class="lbl">Websites</div><nav><a href="#/" aria-current="${!s && page !== "add" ? "page" : "false"}">${I.grid}Portfolio</a>${SITES.map((x) => `<a href="#/s/${x.key}/overview" aria-current="${s && x.key === s.key ? "page" : "false"}"><span class="dot ${x.status === "live" ? "live" : "setup"}"></span>${esc(x.name)}</a>`).join("")}<a href="#/add" aria-current="${page === "add" ? "page" : "false"}">${I.plus}Connect a website</a><a href="#/notes" aria-current="${page === "notes" ? "page" : "false"}">${I.inbox}Notifications${unreadBadge()}</a><a href="#/clients" aria-current="${page === "clients" ? "page" : "false"}">${I.people}Clients</a><a href="#/ops" aria-current="${page === "ops" ? "page" : "false"}">${I.report}Operations</a><a href="#/team" aria-current="${page === "teampage" ? "page" : "false"}">${I.people}Team and brand</a><a href="#/logout">${I.out}Sign out</a></nav></div>` : ""}
     <div class="foot">${s ? `Data from ${[hasGsc(s) && "Google Search Console", s.ga4 && !s.ga4.error && "Google Analytics", "the site audit"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")}. Updated ${esc(s.lastAt ? s.lastAt.slice(0, 10) : last(s).day || "–")}.` : session ? esc(session.email || "") : ""}</div>`;
-  const title = s ? (PAGES.find(([k]) => k === page) || PAGES[0])[1] : { add: "Connect a website", login: "Sign in", teampage: "Team and brand", ops: "Operations", notes: "Notifications" }[page] || "Portfolio";
+  const title = s ? (PAGES.find(([k]) => k === page) || PAGES[0])[1] : { add: "Connect a website", login: "Sign in", teampage: "Team and brand", clients: "Clients", ops: "Operations", notes: "Notifications" }[page] || "Portfolio";
   $("#hdr").innerHTML = `<span class="mobile-brand">${brandMark}</span>
     <div class="site"><b>${s ? esc(s.name) : "SEO Autopilot"}</b><span>${esc(title)}${s && s.status === "live" && s.lastAt ? ` · updated ${esc(s.lastAt.slice(0, 10))}` : ""}</span></div><span class="sp"></span>
     ${s && mode === "agency" ? `<button class="btn" id="share">${I.share}<span>Client link</span></button>` : ""}
@@ -1586,6 +1781,7 @@ async function shareLink(s) {
 }
 
 function wire(s) {
+  if (s && (document.getElementById("ap-controls") || document.querySelector("[data-apact]"))) wireChanges(s);
   document.querySelectorAll("[data-kw]").forEach((b) => (b.onclick = () => { state.kwTab = b.dataset.kw; render(); }));
   document.querySelectorAll("[data-pg]").forEach((b) => (b.onclick = () => { state.pgFilter = b.dataset.pg; render(); }));
   const q = $("#kw-q"); if (q) q.oninput = () => { state.kwQ = q.value; const pos = q.selectionStart; render(); const n = $("#kw-q"); n.focus(); n.setSelectionRange(pos, pos); };
@@ -1674,6 +1870,29 @@ function wire(s) {
   const op = $("#ops-pause"); if (op) op.onclick = () => opsSet(true);
   document.querySelectorAll("[data-usage]").forEach((b) => (b.onclick = () => downloadUsage(b.dataset.usage).catch((e) => { const el = $("#usage-err"); if (el) el.textContent = e.message; })));
   const orz = $("#ops-resume"); if (orz) orz.onclick = () => opsSet(false);
+  // D105: billing buttons
+  const billErr = (org, e) => { const el = document.getElementById(`bill-err-${org}`); if (el) el.textContent = e.message; else toast(e.message); };
+  document.querySelectorAll("[data-subscribe]").forEach((b) => (b.onclick = () => { b.disabled = true; billingCall("checkout", b.dataset.org, b.dataset.subscribe).catch((e) => { b.disabled = false; billErr(b.dataset.org, e); }); }));
+  document.querySelectorAll("[data-billportal]").forEach((b) => (b.onclick = () => { b.disabled = true; billingCall("portal", b.dataset.billportal).catch((e) => { b.disabled = false; billErr(b.dataset.billportal, e); }); }));
+  document.querySelectorAll("[data-assign]").forEach((sel) => (sel.onchange = async () => {
+    try { await rpc("autopilot_assign_plan", { p_org: sel.dataset.assign, p_plan: sel.value || null }); toast(sel.value ? "Plan assigned (invoiced by hand until the agency pays by card)." : "Plan removed."); await loadOps(); render(); } catch (e) { toast(e.message); }
+  }));
+  const pf = $("#plan-form");
+  if (pf) {
+    document.querySelectorAll("[data-planedit]").forEach((b) => (b.onclick = () => {
+      const p = (OPS.plans || []).find((x) => x.id === b.dataset.planedit); if (!p) return;
+      const set = (n, v) => (pf.elements[n].value = v);
+      set("id", p.id); set("name", p.name); set("monthly", p.monthlyCents / 100); set("sites", p.sitesIncluded); set("extra", p.extraSiteCents / 100); set("ai", p.aiIncludedCents / 100); set("markup", p.aiMarkupPct); pf.elements.active.checked = !!p.active;
+      pf.scrollIntoView({ block: "center" });
+    }));
+    pf.onsubmit = async (e) => {
+      e.preventDefault(); const f = new FormData(pf), c = (k) => Math.round(Number(f.get(k) || 0) * 100);
+      try {
+        await rpc("autopilot_set_plan", { p: { id: String(f.get("id")).trim(), name: String(f.get("name")).trim(), monthlyCents: c("monthly"), sitesIncluded: Number(f.get("sites")), extraSiteCents: c("extra"), aiIncludedCents: c("ai"), aiMarkupPct: Number(f.get("markup") || 0), active: f.get("active") === "on" } });
+        toast("Plan saved."); await loadOps(); render();
+      } catch (x) { $("#plan-err").textContent = x.message; }
+    };
+  }
   document.querySelectorAll("[data-budget]").forEach((b) => (b.onclick = async () => {
     const v = prompt("Daily AI budget for this website in US dollars (0 to 100). Leave empty for the default.", b.dataset.current || "");
     if (v === null) return;
@@ -1830,7 +2049,126 @@ function wireLanding() {
 }
 wireLanding();
 
-const PAGE_FN = { brief: pBrief, overview: pOverview, traffic: pTraffic, keywords: pKeywords, pages: pPages, locations: pLocations, plan: pPlan, report: pReport, team: pTeam, connect: pConnect, approvals: pApprovals, god: pGod, scorecard: pScorecard, requests: (s) => (mode === "agency" ? pInbox(s) : pRequests(s)) };
+/* ---------- Autopilot changes and the agency's Clients page (D91, topic 6 draft) ---------- */
+// The new system's work on one website (autopilot_site_view). Agency staff see every job with cost and undo; client
+// users see only changes that reached the website and their result. Share links never get this page (not anonymous).
+const AP_TYPE = { "titles-meta": "Title and description", "internal-links": "Internal links", schema: "Structured data", "alt-text": "Image descriptions", canonical: "Canonical address", redirects: "Redirect", content: "Page content", indexing: "Indexing request" };
+const AP_STATUS = { applied: ["Live on the website", "ok"], undone: ["Undone", "warn"], proposed: ["Proposed: waiting for you", "info"], "no-change": ["Nothing to change", ""], dropped: ["Dropped by the checks", ""], stopped: ["Stopped by a limit", "warn"], error: ["Failed", "bad"], started: ["Running", "info"] };
+const AP_RESULT = { win: ["Win", "ok"], loss: ["Loss", "bad"], flat: ["No clear change", ""], too_early: ["Too early to tell", "info"], not_enough_data: ["Not enough data", ""], undone: ["Undone", "warn"] };
+const AP_MODE = { off: "Off", "report-only": "Report only: nothing changes on the website", auto: "Automatic: checked changes go live" };
+const AP_FIELD = { title: "Title", meta_description: "Description", h1: "Main heading", jsonld: "Structured data", canonical: "Canonical" };
+const apPill = (map, k) => { const p = map[k] || [k, ""]; return `<span class="pill ${p[1]}">${esc(p[0])}</span>`; };
+async function loadChanges(s) {
+  try { s.changes = await rpc("autopilot_site_view", { p_site: s.id }); s.changesError = null; } catch (e) { s.changes = null; s.changesError = e.message; }
+  try { s.sources = await rpc("autopilot_site_sources", { p_site: s.id }); } catch { s.sources = null; } // D96; absent before 0008
+}
+
+// Search engines and AI assistants on the site last week (Cloudflare) and Bing's numbers (D96). Facts, not estimates.
+function apSources(v, agency) {
+  const c = v?.crawlers, b = v?.bing;
+  if (!c && !b) return "";
+  const when = (x) => (x.from ? `${esc(String(x.from))} to ${esc(String(x.to))}` : "");
+  const crawl = !c ? "" : c.missing ? `<p class="xs muted">Crawler visits: ${esc(c.missing)}.</p>` : c.error ? (agency ? `<p class="xs muted">Crawler visits could not be read: ${esc(c.error)}</p>` : "")
+    : `<div class="lbl xs muted">Crawler visits, ${when(c)}</div><div class="list">${(c.crawlers || []).filter((r) => r.kind !== "seo-tool" || agency).slice(0, 12).map((r) => `<div class="row"><div class="t">${esc(r.bot)}</div><span class="s">${esc(r.kind === "ai" ? "AI assistant" : r.kind === "search" ? "Search engine" : "SEO tool")}</span><span class="pill">${esc(String(r.hits))} page${r.hits === 1 ? "" : "s"}</span>${r["4xx"] || r["5xx"] ? `<span class="pill warn">${esc(String((r["4xx"] || 0) + (r["5xx"] || 0)))} errors</span>` : ""}</div>`).join("") || '<div class="empty">No search engine or AI crawler visits counted.</div>'}</div>
+      ${(c.notSeen || []).length ? `<p class="xs muted">Not seen this week: ${c.notSeen.map(esc).join(", ")}.</p>` : ""}${agency && (c.errorPaths || []).length ? `<p class="xs muted">Errors served to crawlers: ${c.errorPaths.slice(0, 5).map((e) => `${esc(String(e.status))} ${esc(e.path)} (${esc(String(e.hits))})`).join("; ")}</p>` : ""}`;
+  const bing = !b ? "" : b.missing ? `<p class="xs muted">Bing: ${esc(b.missing)}.</p>` : b.error ? (agency ? `<p class="xs muted">Bing could not be read: ${esc(b.error)}</p>` : "")
+    : `<div class="lbl xs muted" style="margin-top:10px">Bing, ${when(b)}</div><p class="xs" style="margin:2px 0">${esc(String(b.totals?.clicks ?? 0))} clicks from ${esc(String(b.totals?.impressions ?? 0))} times shown${b.crawl ? ` · ${esc(String(b.crawl.inIndex))} pages in Bing's index, ${esc(String(b.crawl.errorsLast7Days))} crawl errors in 7 days` : ""}</p>
+      ${agency && (b.queries || []).length ? `<div class="xs muted">${b.queries.slice(0, 8).map((q) => `${esc(q.query)} (${esc(String(q.impressions))}, position ${esc(String(q.position ?? "?"))})`).join(" · ")}</div>` : ""}`;
+  return `<div class="card"><div class="ch"><h2>Search engines and AI assistants</h2></div>${crawl}${bing}</div>`;
+}
+
+function pChanges(s) {
+  const agency = mode === "agency";
+  const head = `<div><h1>Autopilot changes</h1><p class="lead">${agency ? `Everything the autopilot did or proposed on ${esc(host(s.url))}, with what it cost and how to undo it.` : `Changes made to ${esc(host(s.url))} by your SEO team's autopilot, and whether each one helped.`}</p></div>`;
+  const v = s.changes;
+  if (!v) return head + `<div class="callout">The autopilot is not switched on for this ${agency ? "workspace" : "website"} yet.${agency && s.changesError ? ` <span class="xs muted">${esc(s.changesError)}</span>` : ""}</div>`;
+  const t = v.totals || {}, st = v.settings || {};
+  const tiles = [["Live changes", t.applied || 0], ["Wins", t.wins || 0], ["Losses", t.losses || 0], ["Undone", t.undone || 0]];
+  if (agency) tiles.push(["Waiting", t.proposed || 0], ["AI cost, 30 days", `$${Number(t.usd30d || 0).toFixed(2)}`]);
+  const mode_ = `<div class="card"><div class="ch"><h2>Status</h2>${st.paused ? '<span class="pill warn">Paused</span>' : '<span class="pill ok">Running</span>'}</div><p class="xs muted" style="margin:0">${esc(AP_MODE[st.mode] || st.mode || "")}${agency && st.aiBudgetUsdPerDay != null ? ` · AI limit $${esc(Number(st.aiBudgetUsdPerDay).toFixed(2))} a day` : agency ? " · AI limit not set" : ""}</p></div>`;
+  const kpis = `<div class="grid g4">${tiles.map(([k, n]) => kpi(esc(k), esc(String(n)), "", "")).join("")}</div>`;
+  const manage = agency && v.canManage;
+  const detail = (c) => (c.detail || []).length && (c.status !== "proposed" || agency) ? `<div class="xs" style="margin-top:6px">${c.detail.slice(0, 6).map((d) => `<div style="margin:2px 0"><b>${esc(AP_FIELD[d.field] || d.field)}</b> on ${esc((d.url || "").replace(/^https?:\/\/[^/]+/, "") || "/")}: <span class="muted">"${esc(d.before)}"</span> → "${esc(d.after)}"</div>`).join("")}</div>` : "";
+  const actions = (c) => {
+    if (!manage) return "";
+    if (c.requested) return `<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><span class="pill info">${c.requested === "apply" ? "Apply requested" : "Undo requested"}: runs within the hour</span><button class="btn sm ghost" data-apact="cancel" data-job="${esc(c.id)}">Cancel</button></div>`;
+    if (c.status === "proposed" && !c.dismissed) return `<div style="margin-top:8px;display:flex;gap:8px"><button class="btn sm" data-apact="apply" data-job="${esc(c.id)}"${st.edgeEnabled ? "" : ' disabled title="Connect this website through Cloudflare first"'}>Apply</button><button class="btn sm ghost" data-apact="dismiss" data-job="${esc(c.id)}">Dismiss</button></div>`;
+    if (c.status === "applied") return `<div style="margin-top:8px"><button class="btn sm ghost" data-apact="undo" data-job="${esc(c.id)}">Undo</button></div>`;
+    return "";
+  };
+  const rows = (v.changes || []).map((c) => `<div class="row" style="display:block"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="t" style="flex:1;min-width:180px">${esc(AP_TYPE[c.type] || c.type)}</div>${c.dismissed ? '<span class="pill">Dismissed</span>' : apPill(AP_STATUS, c.status)}${c.result ? apPill(AP_RESULT, c.result) : ""}</div>
+      <div class="s">${esc(String(c.appliedAt || c.startedAt || "").slice(0, 10))}${(c.pages || []).length ? ` · ${(c.pages || []).slice(0, 3).map((p) => esc(p.replace(/^https?:\/\/[^/]+/, "") || "/")).join(", ")}${c.pages.length > 3 ? ` and ${c.pages.length - 3} more` : ""}` : ""}${c.watchUntil && c.status === "applied" ? ` · watched until ${esc(String(c.watchUntil).slice(0, 10))}` : ""}${agency && c.usd != null ? ` · $${esc(Number(c.usd).toFixed(2))}` : ""}</div>
+      ${c.why ? `<div class="xs" style="margin-top:6px">${esc(c.why)}</div>` : ""}${detail(c)}${c.expectedEffect ? `<div class="xs muted" style="margin-top:4px">Expected: ${esc(c.expectedEffect)}</div>` : ""}
+      ${agency && (c.reasons || []).length ? `<div class="xs muted" style="margin-top:4px">Checks: ${(c.reasons || []).map(esc).join("; ")}</div>` : ""}${agency && c.undo ? `<div class="xs muted" style="margin-top:4px">Undo: ${esc(c.undo)}</div>` : ""}${actions(c)}</div>`).join("")
+    || `<div class="empty">${agency ? "No jobs yet. In report-only mode each checked change shows here as a proposal you can apply or dismiss." : "No changes yet. Your SEO team will list each change here as it goes live."}</div>`;
+  const controls = !manage ? "" : `<div class="card"><div class="ch"><h2>Autopilot settings</h2></div>
+    <form id="ap-controls" style="display:grid;gap:10px;max-width:520px">
+      <label class="xs">Mode <select name="mode">${["off", "report-only", "auto"].map((k) => `<option value="${k}"${st.mode === k ? " selected" : ""}${k === "auto" && !st.edgeEnabled ? " disabled" : ""}>${esc(AP_MODE[k])}${k === "auto" && !st.edgeEnabled ? " (connect through Cloudflare first)" : ""}</option>`).join("")}</select></label>
+      <label class="xs"><input type="checkbox" name="paused"${st.paused && !st.stopSwitch ? " checked" : ""}> Pause this website (nothing runs until you untick it)</label>
+      <label class="xs">Urgent notices go to <input type="email" name="notify" value="${esc(st.notify || "")}" placeholder="name@example.com"> <span class="muted">(empty: no urgent emails)</span></label>
+      <label class="xs"><input type="checkbox" name="weekly"${st.weekly !== false ? " checked" : ""}> Weekly email on Mondays to your team and this website's client users</label>
+      <div><button class="btn sm" type="submit">Save settings</button></div>
+    </form>${v.canSetBudget ? `<form id="ap-budget" style="display:flex;gap:8px;align-items:end;margin-top:12px"><label class="xs">Daily AI amount for this website (US$, platform admin) <input type="number" name="usd" min="0.01" step="0.01" value="${st.aiBudgetUsdPerDay != null ? esc(String(st.aiBudgetUsdPerDay)) : ""}" placeholder="not set"></label><button class="btn sm ghost" type="submit">Set amount</button></form>` : ""}
+    ${st.stopSwitch ? '<p class="xs muted">The platform stop switch is on: nothing runs on any website.</p>' : ""}</div>`;
+  const notes = (v.notices || []).length ? `<div class="card pad0"><div class="ch"><h2>Notices</h2></div><div class="list">${v.notices.map((n) => `<div class="row"><div><div class="t">${esc(n.text)}</div><div class="s">${esc(String(n.at || "").slice(0, 16).replace("T", " "))}</div></div></div>`).join("")}</div></div>` : "";
+  return head + mode_ + kpis + controls + `<div class="card pad0"><div class="ch"><h2>${agency ? "Jobs" : "Changes"}</h2></div><div class="list">${rows}</div></div>` + notes + apSources(s.sources, agency);
+}
+
+// Settings, Apply, Dismiss, Undo (D93). Each click is a request; the runner acts on it within the hour.
+function wireChanges(s) {
+  const again = async (msg) => { await loadChanges(s); $("#page").innerHTML = pChanges(s); wireChanges(s); toast(msg); };
+  const f = $("#ap-controls");
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    try { await rpc("autopilot_set_site_controls", { p_site: s.id, p_mode: d.get("mode"), p_paused: d.get("paused") === "on", p_notify: String(d.get("notify") || ""), p_weekly: d.get("weekly") === "on" }); await again("Settings saved."); } catch (err) { toast(err.message); }
+  };
+  const b = $("#ap-budget");
+  if (b) b.onsubmit = async (e) => {
+    e.preventDefault(); const v = new FormData(b).get("usd");
+    try { await rpc("autopilot_set_ai_budget", { p_site: s.id, p_usd: v === "" ? null : Number(v) }); await again("Daily AI amount saved."); } catch (err) { toast(err.message); }
+  };
+  const MSG = { apply: "Apply requested. It goes live within the hour after a fresh check of the page.", dismiss: "Proposal dismissed.", undo: "Undo requested. The page goes back within the hour.", cancel: "Request cancelled." };
+  document.querySelectorAll("[data-apact]").forEach((btn) => (btn.onclick = async () => {
+    const a = btn.dataset.apact;
+    if (a === "undo" && !confirm("Put this change back on the website?")) return;
+    try { await rpc("autopilot_request_action", { p_job: btn.dataset.job, p_action: a }); await again(MSG[a]); } catch (err) { toast(err.message); }
+  }));
+}
+
+// Agency staff: every client, its websites and people, in one place (agency_clients). Built on the live functions
+// create_client, assign_site_client and invite_client_user; revoke_client_user is new (D91). Client names, emails and
+// website names are user input: always escaped.
+let CLIENTS = null;
+async function loadClients() { try { CLIENTS = await rpc("agency_clients", {}); } catch (e) { CLIENTS = { error: e.message }; } }
+function pClients() {
+  const head = `<div><h1>Clients</h1><p class="lead">Each client is a business you work for. Give its people a sign-in: they see only their own websites' reports and autopilot changes, and can send you requests. They never see approvals, costs or other clients.</p></div>`;
+  if (!CLIENTS || CLIENTS.error) return head + `<div class="callout">${esc(CLIENTS?.error || "Could not load clients.")}</div>`;
+  if (!CLIENTS.length) return head + '<div class="empty">You are not in an agency workspace.</div>';
+  return head + `<div id="clients-page">${CLIENTS.map((o) => {
+    const free = o.unassigned || [];
+    const opts = free.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(host(s.url))})</option>`).join("");
+    const cards = (o.clients || []).map((c) => `<div class="card"><div class="ch"><h2>${esc(c.name)}</h2>${c.openRequests ? `<span class="pill warn">${esc(String(c.openRequests))} open request${c.openRequests === 1 ? "" : "s"}</span>` : ""}</div>
+      <div class="lbl xs muted">Websites</div><div class="list">${(c.sites || []).map((s) => `<div class="row"><a class="t" href="#/s/${esc(s.id)}/overview">${esc(s.name)}</a><span class="s">${esc(host(s.url))}</span><a class="btn" href="#/s/${esc(s.id)}/changes">Changes</a><a class="btn" href="#/s/${esc(s.id)}/requests">Requests</a></div>`).join("") || '<div class="empty">No website yet.</div>'}</div>
+      ${opts ? `<form class="form" data-assign="${esc(c.id)}" style="max-width:none;margin-top:8px"><label>Add a website<select name="site">${opts}</select></label><button class="btn" type="submit">Add</button></form>` : ""}
+      <div class="lbl xs muted" style="margin-top:10px">People who can sign in</div><div class="list">${(c.members || []).map((e) => `<div class="row"><div class="t">${esc(e)}</div><span class="pill ok">Can sign in</span><button class="btn" data-revoke="${esc(c.id)}" data-email="${esc(e)}">Remove</button></div>`).join("")}${(c.invites || []).map((e) => `<div class="row"><div class="t">${esc(e)}</div><span class="pill warn">Invited</span><button class="btn" data-revoke="${esc(c.id)}" data-email="${esc(e)}">Cancel</button></div>`).join("") || ((c.members || []).length ? "" : '<div class="empty">Nobody yet.</div>')}</div>
+      <form class="form" data-invite="${esc(c.id)}" style="max-width:none;margin-top:8px"><label>Invite someone from ${esc(c.name)}<input name="email" type="email" required placeholder="name@client.com"></label><button class="btn primary" type="submit">Invite</button></form></div>`).join("");
+    return `${CLIENTS.length > 1 ? `<h2 style="margin:18px 0 6px">${esc(o.org.name)}</h2>` : ""}${cards}
+      <div class="card"><div class="ch"><h2>New client</h2></div><form class="form" data-newclient="${esc(o.org.id)}" style="max-width:none"><label>Business name<input name="name" required maxlength="120" placeholder="Client business name"></label>${opts ? `<label>First website<select name="site"><option value="">Later</option>${opts}</select></label>` : ""}<button class="btn primary" type="submit">Create client</button></form></div>
+      ${free.length ? `<div class="card pad0"><div class="ch"><h2>Websites without a client</h2></div><div class="list">${free.map((s) => `<div class="row"><a class="t" href="#/s/${esc(s.id)}/overview">${esc(s.name)}</a><span class="s">${esc(host(s.url))}</span></div>`).join("")}</div></div>` : ""}`;
+  }).join("")}</div>`;
+}
+function wireClients() {
+  const act = async (fn, args, done) => { try { await rpc(fn, args); await loadClients(); $("#page").innerHTML = pClients(); wireClients(); toast(done); } catch (e) { toast(e.message); } };
+  document.querySelectorAll("[data-invite]").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); act("invite_client_user", { p_client: f.dataset.invite, p_email: new FormData(f).get("email") }, "Invite saved. They can sign in with that email."); }));
+  document.querySelectorAll("[data-assign]").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); act("assign_site_client", { p_site: new FormData(f).get("site"), p_client: f.dataset.assign }, "Website added to the client."); }));
+  document.querySelectorAll("[data-revoke]").forEach((b) => (b.onclick = () => { if (confirm(`Remove ${b.dataset.email}'s access to this client?`)) act("revoke_client_user", { p_client: b.dataset.revoke, p_email: b.dataset.email }, "Access removed."); }));
+  document.querySelectorAll("[data-newclient]").forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    try { const c = await rpc("create_client", { p_name: d.get("name"), p_org: f.dataset.newclient }); if (d.get("site")) await rpc("assign_site_client", { p_site: d.get("site"), p_client: c.id }); await loadClients(); $("#page").innerHTML = pClients(); wireClients(); toast("Client created."); } catch (err) { toast(err.message); }
+  }));
+}
+
+const PAGE_FN = { changes: pChanges, brief: pBrief, overview: pOverview, traffic: pTraffic, keywords: pKeywords, pages: pPages, locations: pLocations, plan: pPlan, report: pReport, team: pTeam, connect: pConnect, approvals: pApprovals, god: pGod, scorecard: pScorecard, requests: (s) => (mode === "agency" ? pInbox(s) : pRequests(s)) };
 async function render() {
   clearInterval(ACT_TIMER); clearInterval(PIPE_TIMER); CUR_SITE = null;
   const h = location.hash || "#/";
@@ -1846,7 +2184,7 @@ async function render() {
       $("#page").innerHTML = '<div class="empty">Loading…</div>';
       const s = await loadShared(m[2]);
       if (!s) { shell(null); $("#page").innerHTML = '<div class="callout">This link is not valid any more. Ask your SEO team for a new one.</div>'; return; }
-      let page = m[3] || "overview"; if (AGENCY_ONLY.has(page) || ACCOUNT_ONLY.has(page) || page === "requests") page = "overview"; // share links are anonymous: no requests, no pipeline
+      let page = m[3] || "overview"; if (AGENCY_ONLY.has(page) || ACCOUNT_ONLY.has(page) || page === "requests" || page === "changes") page = "overview"; // share links are anonymous: no requests, no pipeline
       if (/^#[0-9a-f]{6}$/i.test(s.brand?.color || "")) { document.documentElement.style.setProperty("--accent", s.brand.color); document.documentElement.style.setProperty("--chart", s.brand.color); }
       shell(s, page); document.title = `${s.name} · SEO dashboard`;
       $("#page").innerHTML = s.status !== "live" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
@@ -1862,10 +2200,11 @@ async function render() {
       let page = m[3] || "overview"; if (AGENCY_ONLY.has(page)) page = "overview";
       if (/^#[0-9a-f]{6}$/i.test(s.brand?.color || "")) { document.documentElement.style.setProperty("--accent", s.brand.color); document.documentElement.style.setProperty("--chart", s.brand.color); }
       if (page === "requests") await loadRequests(s);
+      if (page === "changes") await loadChanges(s);
       if (page === "report") await loadWork(s);
       if (ACCOUNT_ONLY.has(page)) { await loadPipeline(s); CUR_SITE = s; shell(s, page); refreshNotes(); document.title = `${(PAGES.find(([k]) => k === page) || [])[1]} · ${s.name}`; $("#page").innerHTML = page === "connections" ? pConnections(s) : pPipeline(s); wire(s); return startPipelineTimer(s, page); }
       shell(s, page); refreshNotes(); document.title = `${s.name} · SEO dashboard`;
-      $("#page").innerHTML = page === "requests" ? pRequests(s) : s.status !== "live" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
+      $("#page").innerHTML = page === "requests" ? pRequests(s) : page === "changes" ? pChanges(s) : s.status !== "live" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
       return wire(s);
     }
     mode = "agency";
@@ -1881,8 +2220,9 @@ async function render() {
       return wire(null);
     }
     // D62: a client account has no agency pages; the server already refuses their actions, the menu never links them.
-    if (["#/ops", "#/team", "#/add"].includes(h) && !SITES.length && CLIENT_SITES.length) { location.hash = "#/"; return; }
+    if (["#/ops", "#/team", "#/add", "#/clients"].includes(h) && !SITES.length && CLIENT_SITES.length) { location.hash = "#/"; return; }
     if (h === "#/ops") { await loadOps(); shell(null, "ops"); document.title = "Operations · SEO Autopilot"; $("#page").innerHTML = pOps(); return wire(null); }
+    if (h === "#/clients") { await loadClients(); shell(null, "clients"); document.title = "Clients · SEO Autopilot"; $("#page").innerHTML = pClients(); return wireClients(); }
     if (h === "#/team") { shell(null, "teampage"); document.title = "Team and brand · SEO Autopilot"; $("#page").innerHTML = pTeamPage(); return wire(null); }
     if (h === "#/add") { shell(null, "add"); document.title = "Connect a website · SEO Autopilot"; $("#page").innerHTML = pAdd(); return wire(null); }
     if (!m && !SITES.length && CLIENT_SITES.length) {
@@ -1898,12 +2238,13 @@ async function render() {
     if (page === "scorecard") await loadScorecard(s);
     if (page === "brief") { await loadBrief(s); if (state.justAdded === s.id) [s.google] = await Promise.all([rpc("site_google", { p_site: s.id }).catch(() => null), loadGoogleEmail()]); }
     if (page === "requests") await loadInbox(s);
+    if (page === "changes") await loadChanges(s);
     if (page === "report") await loadWork(s);
     if (page === "team") await loadWorkforce(s);
     if (ACCOUNT_ONLY.has(page)) { await loadPipeline(s); if (page === "connections") s.integrations = await rpc("site_integrations", { p_site: s.id }).catch(() => null); CUR_SITE = s; shell(s, page); document.title = `${(PAGES.find(([k]) => k === page) || [])[1]} · ${s.name}`; $("#page").innerHTML = page === "connections" ? pConnections(s) : pPipeline(s); wire(s); return startPipelineTimer(s, page); }
     if (page === "agent") { await loadAgentRuns(s, m[4] || ""); shell(s, "team"); document.title = `${agentLabel(m[4] || "agent")} · ${s.name}`; $("#page").innerHTML = pAgent(s, m[4] || ""); return wire(s); }
     shell(s, page); document.title = `${s.name} · SEO dashboard`;
-    $("#page").innerHTML = s.status !== "live" && page !== "connect" && page !== "god" && page !== "brief" && page !== "requests" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
+    $("#page").innerHTML = s.status !== "live" && page !== "connect" && page !== "god" && page !== "brief" && page !== "requests" && page !== "changes" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
     wire(s);
     if (page === "god") startActivityTimer(s);
   } catch (e) { $("#page").innerHTML = `<div class="callout">${esc(e.message)}</div>`; }

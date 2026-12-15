@@ -66,8 +66,16 @@ export async function scanSite(site, opts = {}) {
   const robots = await get(new URL("/robots.txt", site.url).toString());
   const sitemap = sitemapFrom(robots.ok ? robots.text : "", site.url);
   if (robots.ok && robotsDisallows(robots.text, new URL(site.url).pathname)) throw new Error("robots.txt asks crawlers not to read this site, so it is not scanned");
-  const { pages, ctx } = await crawlSite({ url: site.url, sitemap, audit: { engine: "node" } }, { engine: "node", maxPages: opts.maxPages ?? 60, concurrency: opts.concurrency ?? 4, fetchImpl, respectRobots: true, maxImages: 40 });
-  if (!pages.some((p) => p.status === 200 && p.isHtml)) throw new Error(`could not read ${site.url}: ${pages[0]?.status ? `HTTP ${pages[0].status}` : "no response"}`);
+  const crawl = (concurrency) => crawlSite({ url: site.url, sitemap, audit: { engine: "node" } }, { engine: "node", maxPages: opts.maxPages ?? 60, concurrency, fetchImpl, respectRobots: true, maxImages: 40 });
+  let { pages, ctx } = await crawl(opts.concurrency ?? 4);
+  const readable = (ps) => ps.some((p) => p.status === 200 && p.isHtml);
+  // Shared hosts' bot shields (seen on a real site: 403 twice in ten scans, then 200 again) refuse bursts from data-centre
+  // addresses for a while. One slower retry after a pause clears most of these; waiting costs no CPU time.
+  if (!readable(pages) && [0, 403, 429, 503].includes(pages[0]?.status ?? 0)) {
+    await new Promise((r) => setTimeout(r, opts.retryDelayMs ?? 20000));
+    ({ pages, ctx } = await crawl(1));
+  }
+  if (!readable(pages)) throw new Error(`could not read ${site.url}: ${pages[0]?.status ? `HTTP ${pages[0].status}` : "no response"}`);
 
   const issues = runChecks(pages, { ...ctx });
   const summary = summarize(issues, pages.length);

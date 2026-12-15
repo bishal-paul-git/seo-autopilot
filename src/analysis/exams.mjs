@@ -1,4 +1,4 @@
-// Agent exams for the hosted agents (Phase 4 of docs/product/SYSTEM-READINESS-PLAN.md, D48). An exam case is a site's
+// Agent exams for the hosted agents (Phase 4 of docs/archive/SYSTEM-READINESS-PLAN.md, D48). An exam case is a site's
 // memory (the same rows the scheduler gives an agent) plus a task, with the right answer written down as checks. The
 // runner (scripts/exams.mjs) sends it through the production path (agent file, playbooks, fact-checker, budget) and
 // these pure functions grade the result. No network, no model here. Passing means the checks hold, nothing more:
