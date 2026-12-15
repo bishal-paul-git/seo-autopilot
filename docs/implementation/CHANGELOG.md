@@ -2,6 +2,13 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D90: candidates from existing data, one site's cycle, free dry run on real stored reports; code and documentation, no deployment)
+- **Owner:** "Continue building".
+- **Code:** `src/autopilot/candidates.mjs` (low click-through pages and fixable crawler findings → evidenced candidates; crawler findings below high severity only on pages seen in Search Console); `src/autopilot/cycle.mjs` (one site's turn with the failure brake and results entries); `scripts/autopilot-candidates.mjs` (read-only dry run on a site's stored reports); exports; module map entries.
+- **Checks:** `npm test` 754/754 (4 new tests: candidates, cycle applied, report-only and off, failure brake). One earlier full run had 2 failures: the module-map test (new script not yet listed, fixed) and the known Chromium timing flake in "share links get no Requests page" (passed on re-run; same flake as D85).
+- **Real data, read-only:** the three sites' stored `search_console` and `audit` reports read from Supabase (SQL select only), kept in the session scratchpad, not in this repository. Dry run: Excel Error Finder 12 candidates / 10 picked; AudioScriptor 0; Erudience 0 (see D90).
+- **Not done:** no agent, no AI call, nothing applied, nothing deployed.
+
 ## 2026-12-15 (D89: topic 5 drafted; results and weekly report built offline; code and documentation, no deployment)
 - **Owner:** "Build further".
 - **Code:** `src/autopilot/results.mjs` (scorecard entry per applied change, measure with Search Console series, plain result lines, first-result date); `src/autopilot/report.mjs` (report week, one site's week, one weekly email per address with escaped HTML); exports in `src/autopilot/index.mjs`; module map entries (`prove`).

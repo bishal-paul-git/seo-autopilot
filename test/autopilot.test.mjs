@@ -281,3 +281,65 @@ test("report: last week's jobs, proposals in report-only, results, and one email
   assert.ok(mails[0].text.includes("No jobs ran this week.") && mails[0].text.includes("https://portal.example/"));
   assert.ok(!mails[0].html.includes("<Example>") && mails[0].html.includes("&lt;Example&gt;"));
 });
+
+// D90: candidates from existing data, and one site's cycle.
+import { findCandidates, pagesInSearch } from "../src/autopilot/candidates.mjs";
+import { runSite } from "../src/autopilot/cycle.mjs";
+
+test("candidates: low CTR and crawler findings become evidenced jobs on the site's own pages only", () => {
+  const c = findCandidates({
+    siteUrl: "https://www.example.com/", period: { from: "2026-11-15", to: "2026-12-12" },
+    insights: { ctrUnderperformers: [{ page: "https://example.com/a", impressions: 900, clicks: 9, position: 3.2, ctr: 0.01, expectedCtr: 0.08, estimatedLostClicks: 63 }] },
+    audit: { issues: [
+      { rule: "desc-missing", severity: "medium", url: "https://example.com/a" },
+      { rule: "h1-missing", severity: "medium", url: "https://example.com/b" },
+      { rule: "jsonld-invalid", severity: "high", url: "https://evil.test/x", detail: "1 unparsable block(s)" },
+      { rule: "thin-content", severity: "medium", url: "https://example.com/c" },
+    ] },
+  });
+  assert.deepEqual(c.map((x) => [x.type, x.pages[0]]), [["titles-meta", "https://example.com/a"], ["technical-fixes", "https://example.com/b"]]);
+  assert.equal(c[0].evidence.length, 2);
+  assert.match(c[0].evidence[0].value, /1\.0% at position 3\.2 on 900 impressions; the site usually earns 8\.0%/);
+  assert.equal(c[0].evidence[0].period, "2026-11-15 to 2026-12-12");
+  assert.deepEqual(findCandidates({ siteUrl: "not a url" }), []);
+  const issues = [{ rule: "h1-missing", severity: "medium", url: "https://example.com/login" }, { rule: "h1-missing", severity: "medium", url: "https://www.example.com/b/" },
+    { rule: "jsonld-invalid", severity: "high", url: "https://example.com/c" }];
+  const only = findCandidates({ siteUrl: "https://example.com", audit: { issues }, searchPages: pagesInSearch([{ page: "https://example.com/b" }]) });
+  assert.deepEqual(only.map((x) => x.pages[0]).sort(), ["https://example.com/c", "https://www.example.com/b/"]);
+});
+
+function cycleStore() {
+  const s = { jobs: [], notices: [], results: [], paused: null };
+  return { s, store: { saveJob: async (r) => s.jobs.push(r), saveNotice: async (n) => s.notices.push(n), saveResult: async (e) => s.results.push(e), pauseSite: async (id, why) => { s.paused = why; } } };
+}
+const cands = (n) => Array.from({ length: n }, (_, i) => ({ type: "titles-meta", pages: ["https://example.com/a"], score: 10 - i, evidence: ev, why: "low CTR" }));
+
+test("cycle: runs picked jobs, records them and turns an applied change into a results entry", async () => {
+  const h = harness(), { s, store } = cycleStore();
+  const { readPages, agent, review, applier } = h.deps;
+  const out = await runSite({ site, settings: on(), candidates: cands(1), store, run: { readPages, agent, review, applier }, newId: () => "j1" });
+  assert.deepEqual(out.ran.map((r) => r.status), ["applied"]);
+  assert.equal(s.jobs[0].evidence, ev);
+  assert.equal(s.results.length, 1);
+  assert.equal(out.ledger.jobsStarted, 1);
+  assert.equal(out.paused, null);
+});
+
+test("cycle: report-only records proposals, measures nothing; an off site runs nothing", async () => {
+  const h = harness({ mode: "report-only" }), { s, store } = cycleStore();
+  const { readPages, agent, review, applier } = h.deps;
+  const out = await runSite({ site, settings: on({ mode: "report-only" }), candidates: cands(1), store, run: { readPages, agent, review, applier } });
+  assert.deepEqual([out.ran[0].status, s.results.length, h.state().applied], ["proposed", 0, false]);
+  const off = await runSite({ site, settings: on({ mode: "off" }), candidates: cands(2), store, run: {} });
+  assert.deepEqual([off.ran.length, off.skipped.length], [0, 2]);
+});
+
+test("cycle: the failure brake pauses the site at once and stops the remaining jobs", async () => {
+  const h = harness({ reviewPass: false }), { s, store } = cycleStore();
+  const { readPages, agent, review, applier } = h.deps;
+  const out = await runSite({ site, settings: on({ failuresToPause: 2, perPagePerWeek: 10 }), candidates: cands(4), store, run: { readPages, agent, review, applier } });
+  assert.equal(out.ran.length, 2);
+  assert.match(out.paused, /2 failed/);
+  assert.equal(s.notices.at(-1).kind, "site-paused");
+  assert.match(s.paused, /2 failed/);
+});

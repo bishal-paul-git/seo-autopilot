@@ -11,3 +11,5 @@ export { runJob, addToLedger } from "./runner.mjs";
 export { URGENT, BATCHED, validEmail, recipient, emailsFor, compose } from "./notices.mjs";
 export { entryFor, measure, resultLine, firstResultOn, LABELS } from "./results.mjs";
 export { reportPeriod, siteWeek, weeklyEmails } from "./report.mjs";
+export { findCandidates, pagesInSearch, CANDIDATE_RULES } from "./candidates.mjs";
+export { runSite } from "./cycle.mjs";

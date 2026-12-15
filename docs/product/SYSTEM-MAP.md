@@ -17,7 +17,7 @@ Last updated 2026-12-14. This page lists what exists, where it lives and what st
 | Topic | Agreed | Where in code | Built | Tested |
 |---|---|---|---|---|
 | 1 The work (13 job types) | yes, D78 | `src/autopilot/catalogue.mjs` | yes | unit |
-| 2 How one job runs | yes, D79 ($0.50 and 20 minutes per job) | `planner`, `brief`, `result`, `gates`, `runner` in `src/autopilot/`; `cloud/autopilot/src/managed-agent.mjs`, `review.mjs` | yes | unit, with fake agent and fake API client |
+| 2 How one job runs | yes, D79 ($0.50 and 20 minutes per job) | `candidates` (D90), `cycle` (D90), `planner`, `brief`, `result`, `gates`, `runner` in `src/autopilot/`; `cloud/autopilot/src/managed-agent.mjs`, `review.mjs` | yes | unit, with fake agent and fake API client |
 | 3 Safety without approvals | yes, with the daily AI amount as a setting and no preset value (D80). Notices by email (D81). | `settings`, `limits`, `verify`, `notices` in `src/autopilot/`; stop switch and amount functions in `cloud/autopilot/supabase/` | yes | unit; SQL on local Postgres |
 | 4 How changes reach erudience.com | yes, D83: Cloudflare in front of the site | `src/autopilot/edge.mjs`, `cloud/autopilot/edge-worker/`, `cloud/autopilot/src/edge-applier.mjs`, `cloud/autopilot/supabase/0002_edge_overrides.sql` | yes; schema applied, Worker deployed with no route (2026-12-15); proxy off | unit; SQL on local Postgres; guard script in Chromium |
 | 5 Results and reports | drafted, D89 (waiting for agreement) | `src/autopilot/results.mjs` (per-change scorecard), `src/autopilot/report.mjs` (weekly email), `cloud/autopilot/supabase/0004_results.sql` (not applied) | yes, not sending | unit; SQL on local Postgres |
