@@ -89,3 +89,60 @@ test("edge worker: serves the IndexNow key file without reaching the origin (D94
   const other = await handle(new Request(`https://acme.test/${key}.txt`), env, { fetchImpl: origin("not found", "text/plain", 404) });
   assert.equal(other.status, 404);
 });
+
+// D97: crawler cache. A fake Cache API: match/put by URL.
+function fakeCache() {
+  const m = new Map();
+  return { m, async match(req) { const r = m.get(req.url); return r ? r.clone() : undefined; }, async put(req, res) { m.set(req.url, res); } };
+}
+const META = { "user-agent": "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)" };
+
+test("edge worker: crawlers get a kept copy, people always get the origin", async () => {
+  rows = [];
+  const cache = fakeCache(); let calls = 0; let t = 1_000_000;
+  const base = origin();
+  const counted = async (req) => { if (!String(req.url || req).includes("/rest/v1/rpc/")) calls++; return base(req); };
+  const deps = { fetchImpl: counted, cache, now: () => t };
+  let r = await handle(new Request("https://example.com/a", { headers: META }), env, deps);
+  assert.equal(r.status, 200); assert.equal(calls, 1);
+  r = await handle(new Request("https://example.com/a", { headers: META }), env, deps);
+  assert.equal(r.headers.get("x-seo-autopilot-crawl-cache"), "hit"); assert.equal(calls, 1);
+  assert.match(await r.text(), /Old heading/);
+  assert.equal(r.headers.get("x-seo-autopilot-stored-at"), null);
+  // a person is never served the copy
+  r = await handle(new Request("https://example.com/a", { headers: { "user-agent": "Mozilla/5.0 Firefox/140" } }), env, deps);
+  assert.equal(r.headers.get("x-seo-autopilot-crawl-cache"), null); assert.equal(calls, 2);
+  // a crawler with a cookie is not served from the copy either
+  r = await handle(new Request("https://example.com/a", { headers: { ...META, cookie: "s=1" } }), env, deps);
+  assert.equal(calls, 3);
+});
+
+test("edge worker: a stale copy is refreshed, and served instead of the origin's 429", async () => {
+  rows = [];
+  const cache = fakeCache(); let t = 1_000_000; let status = 200; let calls = 0;
+  const fetchImpl = async (req) => { if (String(req.url || req).includes("/rest/v1/rpc/")) return rpc(req); calls++; return new Response(status === 200 ? PAGE : "slow down", { status, headers: { "content-type": status === 200 ? "text/html" : "text/plain" } }); };
+  const deps = { fetchImpl, cache, now: () => t };
+  await handle(new Request("https://example.com/b", { headers: META }), env, deps);
+  t += 11 * 60 * 1000; status = 429;
+  let r = await handle(new Request("https://example.com/b", { headers: META }), env, deps);
+  assert.equal(r.status, 200); assert.equal(r.headers.get("x-seo-autopilot-crawl-cache"), "stale"); assert.equal(calls, 2);
+  assert.equal(r.headers.get("age"), "660");
+  // without a copy the 429 passes through untouched
+  r = await handle(new Request("https://example.com/c", { headers: META }), env, deps);
+  assert.equal(r.status, 429);
+  // a 429 is never kept
+  assert.equal(cache.m.has("https://seo-autopilot-crawl.invalid/example.com/c"), false);
+  // CRAWL_CACHE=off sends every crawler fetch to the origin
+  status = 200; const before = calls;
+  await handle(new Request("https://example.com/b", { headers: META }), { ...env, CRAWL_CACHE: "off" }, deps);
+  assert.equal(calls, before + 1);
+});
+
+test("edge worker: SEO changes are applied to crawler copies too", async () => {
+  rows = [{ field: "title", before: "Old title | Site", after: "New title" }];
+  const cache = fakeCache(); const deps = { fetchImpl: origin(), cache, now: () => 5 };
+  await handle(new Request("https://example.com/d", { headers: META }), env, deps);
+  const r = await handle(new Request("https://example.com/d", { headers: META }), env, deps);
+  assert.equal(r.headers.get("x-seo-autopilot-crawl-cache"), "hit");
+  assert.match(await r.text(), /<title>New title<\/title>/);
+});

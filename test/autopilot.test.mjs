@@ -725,3 +725,33 @@ test("search_site_data: Bing, visits, index status, speed and crawler errors for
   assert.equal((await search("/tools/reduce")).crawlerErrors[0].path, "/tools/reduce-old");
   assert.deepEqual((await search("crawlers")).crawlers.notSeen, ["Claude"]);
 });
+
+test("crawler cache (D97): only safe crawler requests and answers are kept; fresh, stale and expired copies", async () => {
+  const c = await import("../src/autopilot/crawlcache.mjs");
+  const req = (h = {}, method = "GET") => new Request("https://acme.test/p?x=1", { method, headers: h });
+  assert.equal(c.crawlCacheable(req({ "user-agent": "meta-externalagent/1.1" })), "Meta AI");
+  assert.equal(c.crawlCacheable(req({ "user-agent": "Mozilla/5.0 Safari" })), null);
+  assert.equal(c.crawlCacheable(req({ "user-agent": "Googlebot/2.1", cookie: "a=1" })), null);
+  assert.equal(c.crawlCacheable(req({ "user-agent": "Googlebot/2.1", authorization: "Basic x" })), null);
+  assert.equal(c.crawlCacheable(req({ "user-agent": "Googlebot/2.1" }, "HEAD")), null);
+  assert.equal(c.crawlKey("https://acme.test/p?x=1#h"), "https://seo-autopilot-crawl.invalid/acme.test/p?x=1");
+  const res = (status = 200, h = {}) => new Response("x", { status, headers: { "content-type": "text/html", ...h } });
+  assert.equal(c.storable(res()), true);
+  assert.equal(c.storable(res(404)), false);
+  assert.equal(c.storable(res(200, { "set-cookie": "s=1" })), false);
+  assert.equal(c.storable(res(200, { "cache-control": "private, max-age=0" })), false);
+  assert.equal(c.storable(new Response("{}", { headers: { "content-type": "application/json" } })), false);
+  const stored = c.storedHeaders(new Headers({ "cache-control": "max-age=60", "content-type": "text/html" }), 1000);
+  assert.equal(stored.get("cache-control"), `max-age=${c.CRAWL_KEEP_SECONDS}`);
+  assert.equal(c.decide(stored, 1000 + 5000), "fresh");
+  assert.equal(c.decide(stored, 1000 + (c.CRAWL_FRESH_SECONDS + 1) * 1000), "stale");
+  assert.equal(c.decide(stored, 1000 + 60_000, 30), "stale");
+  assert.equal(c.decide(stored, 1000 + (c.CRAWL_KEEP_SECONDS + 1) * 1000), "none");
+  assert.equal(c.decide(null, 1), "none");
+  const served = c.servedHeaders(stored, "hit", 1000 + 90_000);
+  assert.equal(served.get("cache-control"), "max-age=60"); assert.equal(served.get("age"), "90");
+  assert.equal(served.get(c.STORED_AT), null); assert.equal(served.get("x-seo-autopilot-crawl-cache"), "hit");
+  assert.equal(c.originFailed(new Response("", { status: 429 })), true);
+  assert.equal(c.originFailed(new Response("", { status: 503 })), true);
+  assert.equal(c.originFailed(new Response("", { status: 404 })), false);
+});

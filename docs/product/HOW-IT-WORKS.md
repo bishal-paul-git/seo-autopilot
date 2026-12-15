@@ -24,6 +24,8 @@ Urgent notices (an undo, an error, a pause) are emailed the same day to the webs
 
 **Search engines (D94, deployed 2026-12-15):** when a change goes live or is undone, its pages are sent to IndexNow (Bing, Yandex, Seznam, Naver re-read them within days). The key file is served by the Cloudflare edge on every connected website, so nothing is added to the site. Google does not use IndexNow; it still finds changes through the sitemap and links.
 
+**Crawler cache (D97, deployed 2026-12-15):** search engines and AI assistants are served a kept copy of public pages by the edge for 10 minutes, and the last good copy when the website's host refuses them (429) or fails. People always get the website itself, and the system's changes are applied to every copy. Turn it off with the edge Worker variable `CRAWL_CACHE=off`.
+
 **Data the agent sees (D96, deployed 2026-12-15):** the job's search tool now answers from everything stored about the website: Google Search Console queries and pages, Google Analytics visits per landing page, Google's index status per page, phone speed (once `PAGESPEED_API_KEY` is set on seo-god), crawl findings, and two free sources the runner refreshes weekly:
 - **Crawler visits (Cloudflare):** which search engines and AI assistants (Google, Bing, ChatGPT, Claude, Perplexity, Meta AI, ...) fetched pages in the last 7 days, and the errors they got. Shown on the portal's Autopilot changes page ("Search engines and AI assistants"); clients see the totals, the agency also sees error paths. Only for websites that run through Cloudflare.
 - **Bing Webmaster Tools:** Bing queries, pages, pages in Bing's index and crawl errors (Bing results also feed ChatGPT search).

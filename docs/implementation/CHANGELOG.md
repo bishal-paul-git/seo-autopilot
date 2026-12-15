@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D97: crawler cache at the edge; code and deployment, no migration)
+- Finding (data): erudience.com robots.txt already allows Meta AI (`User-agent: *` Allow /), Cloudflare bot settings all off; the 429s Meta AI received came from the Hostinger origin (GraphQL `httpRequestsAdaptiveGroups`, originResponseStatus 429, securityAction unknown). Hostinger connector has no rate-limit or bot-protection operation (searched); Hostinger server cache and CDN are off for erudience.com (`hosting_websites_get-settings`).
+- Code: `src/autopilot/crawlcache.mjs` (new, pure); `cloud/autopilot/edge-worker/worker.mjs` (`originFor`, env `CRAWL_CACHE`, `CRAWL_CACHE_SECONDS`); `build.mjs` bundles sources.mjs and crawlcache.mjs; tests in `test/autopilot.test.mjs` (1) and `cloud/autopilot/test/edge.test.mjs` (3); `docs/architecture/modules.json`.
+- Checks: `npm test` 781/781; `cd cloud/autopilot && npm test` 13/13.
+- Deployment: `seo-autopilot-edge` PUT 10:15:43 UTC, bundle 27,899 bytes sha256 d592cb0a73167d8a8813e25243f29ba75e6b57ed721c0a3c8d8c697f2a697125, vars kept plus `CRAWL_CACHE=on`; uploaded through the usual temporary Hostinger file + bootstrap Worker + KV (all removed: Hostinger 204, Worker and namespace deleted). Live: Meta AI user agent, second fetch `hit` with `age` on erudience.com, excelerrorfinder.com, audioscriptor.com; browser user agent no cache header; key files 200. Rollback: set `CRAWL_CACHE=off` (or `EDGE_PAUSED=true`) on the Worker.
+
 ## 2026-12-15 (D96: free data sources; code, migration, deployment and data actions)
 - **Owner:** "I need all free tools that would help most, add them and indexnow and then check what remains".
 - **Code:** `src/autopilot/sources.mjs` (pure: crawler classification by user agent, crawler report with status classes and error paths, Bing report from GetQueryStats/GetPageStats/GetCrawlStats, weekly due rule with a one-day retry after a failure, 7-day window); `cloud/autopilot/src/sources.mjs` (Cloudflare zone lookup + two GraphQL queries, Bing fetcher, `sourcesStep`); `adapters.mjs` (`saveSiteData`; `makeSearchData` now also answers Bing rows, GA4 visits, index status, phone speed, crawler errors and a crawler summary); runner `worker.mjs` (step 4 sources, `/health` lists sources); agent tool description; portal card `apSources`; `0008_site_data.sql` + `check-sources-local.sql`; `docs/architecture/modules.json`; `wrangler.toml` comments.
