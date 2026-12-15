@@ -68,19 +68,27 @@ export async function tick({ db, run, send = null, portalUrl = "", maxSites = 3,
       out.sites.push({ siteId: x.site.id, mode: s.mode, candidates: candidates.length, ran: r.ran, skipped: r.skipped.length, paused: r.paused });
     }
   }
-  // Notices: group by site so each site's own recipient applies; mark delivered only after a successful send.
+  out.emails = await sendNotices({ db, send, portalUrl, global: g, sites });
+  return out;
+}
+
+/** Email undelivered notices, grouped by site so each site's own recipient applies; marked delivered only after a send. */
+export async function sendNotices({ db, send, portalUrl = "", global = null, sites = null }) {
+  const emails = { sent: 0, failed: 0, skipped: 0 };
+  if (!sites) { const v = await db.input(); sites = v.sites || []; global = fromRow(v.global || {}); }
+  const g = global || {};
   const pending = await db.pendingNotices();
   const bySite = new Map();
-  for (const n of pending) { if (!bySite.has(n.siteId)) bySite.set(n.siteId, []); bySite.get(n.siteId).push(n); }
+  for (const n of pending || []) { if (!bySite.has(n.siteId)) bySite.set(n.siteId, []); bySite.get(n.siteId).push(n); }
   for (const [siteId, list] of bySite) {
     const x = sites.find((y) => y.site.id === siteId);
     let settings = {};
     try { settings = resolveSettings(g, fromRow(x?.settings || {})); } catch { /* invalid settings: no recipient */ }
     const mails = emailsFor(list, settings, portalUrl);
-    if (!send || !mails.length) { out.emails.skipped += list.length; continue; }
+    if (!send || !mails.length) { emails.skipped += list.length; continue; }
     for (const m of mails) {
-      try { await send(m); await db.markDelivered(m.ids); out.emails.sent++; } catch { out.emails.failed++; }
+      try { await send(m); await db.markDelivered(m.ids); emails.sent++; } catch { emails.failed++; }
     }
   }
-  return out;
+  return emails;
 }

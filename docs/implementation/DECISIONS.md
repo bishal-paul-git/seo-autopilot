@@ -1282,3 +1282,11 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - **search.erudience.com:** a second name for the same portal; canonical stays seo.erudience.com so search engines see one site.
 - **Rollback:** delete the Worker's cron (stops everything) or the Worker; migrations 0004-0006 only add tables and functions in `autopilot`.
 
+## D93 (2026-12-15): how the system works for agencies, partners and clients (owner's answers)
+- **Proposals:** both an Apply button and auto mode. In report-only, each checked change is a proposal the agency can Apply or Dismiss; in auto (only for a website connected through Cloudflare) it goes live at once. Apply re-reads the page and refuses if it changed since the proposal; proposals older than 14 days cannot be applied. Applied changes have Undo.
+- **Settings:** agency owners and admins set mode, pause, the urgent-notice address and the weekly email for their websites; only platform admins (Erudience) set the daily AI amount. Agency members see but cannot change; clients never see settings.
+- **Weekly email:** Mondays from 08:00 London time to agency staff and the website's client users. Clients get only what reached their site and its results (no cost, proposals or errors). One per address per week (`autopilot.reports`); a website can switch it off.
+- **Billing:** decided later; AI spend is recorded per job and shown per website to the agency; Erudience's key pays in the pilot.
+- **The watch (my proposal, inside the agreed topic 3 rule):** the 14-day result uses the live scorecard method (changed pages against the rest of the site); a clear loss is undone automatically; a 28-day loss is reported, not undone. Tradeoff: simpler than the per-page watch in `src/analysis/watch.mjs` and earlier than 28 days, but it needs the Google key on the runner.
+- **How:** a click only records a request (`autopilot_request_action`); the hourly runner acts on it. That keeps every website write in one place (the runner, service role) with one audit trail. Cost: up to an hour's wait after Apply.
+

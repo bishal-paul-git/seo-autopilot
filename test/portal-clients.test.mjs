@@ -46,14 +46,15 @@ function fake({ who }) {
       if (fn === "client_sites") return send(200, client ? [{ site: SITE, data: {}, brand: { name: "Agency A", color: "#3355cc" } }] : []);
       if (fn === "site_growth" || fn === "portfolio") return send(200, []);
       if (fn === "autopilot_site_view") return send(200, agency
-        ? { role: "agency", settings: { mode: "report-only", paused: false, aiBudgetUsdPerDay: 2 }, totals: { applied: 1, undone: 0, wins: 1, losses: 0, proposed: 1, usd30d: 0.42 },
-            changes: [job({ status: "proposed", why: HOSTILE, usd: 0.12, reasons: ["second review passed"], undo: "restore the old title" }), job({ status: "applied", result: "win", usd: 0.3, appliedAt: "2026-12-10T09:00:00Z" })],
+        ? { role: "agency", canManage: true, canSetBudget: true, settings: { mode: "report-only", paused: false, aiBudgetUsdPerDay: 2, edgeEnabled: true, notify: "owner@agency.test", weekly: true }, totals: { applied: 1, undone: 0, wins: 1, losses: 0, proposed: 1, usd30d: 0.42 },
+            changes: [job({ id: "jp", status: "proposed", why: HOSTILE, usd: 0.12, reasons: ["second review passed"], undo: "restore the old title", detail: [{ url: "https://plumber.test/boilers", field: "title", before: "Boilers", after: "Boiler repair in Leeds" }] }),
+              job({ id: "ja", status: "applied", result: "win", usd: 0.3, appliedAt: "2026-12-10T09:00:00Z" })],
             notices: [{ kind: "job-error", text: "internal failure", at: "2026-12-14T10:00:00Z" }] }
         : { role: "client", settings: { mode: "report-only", paused: false }, totals: { applied: 1, undone: 0, wins: 1, losses: 0 },
             changes: [job({ status: "applied", result: "win", why: "Shorter title that matches searches", appliedAt: "2026-12-10T09:00:00Z" })], notices: [] });
       if (agency && fn === "agency_clients") return send(200, [{ org: { id: "org-a", name: "Agency A", role: "owner" },
         clients: [{ id: "cl-1", name: HOSTILE, sites: [SITE], members: ["carol@client.test"], invites: ["dan@client.test"], openRequests: 2 }], unassigned: [BARE] }]);
-      if (agency && ["invite_client_user", "assign_site_client", "revoke_client_user"].includes(fn)) return send(200, { ok: true });
+      if (agency && ["invite_client_user", "assign_site_client", "revoke_client_user", "autopilot_set_site_controls", "autopilot_request_action", "autopilot_set_ai_budget"].includes(fn)) return send(200, { ok: true });
       if (agency && fn === "create_client") return send(200, { id: "cl-new", name: b.p_name });
       return send(403, { message: "not allowed" });
     }
@@ -109,8 +110,25 @@ test("agency: Autopilot changes shows every job with cost, checks and undo", { s
   await page.waitForSelector("text=Plumber");
   await page.goto(`${base}/#/s/${SITE.id}/changes`); await page.waitForSelector("h1:has-text('Autopilot changes')");
   const text = await page.textContent("#page");
-  for (const s of ["Waiting (report only)", "Live on the website", "Win", "$0.42", "second review passed", "restore the old title", "internal failure", "AI limit $2.00"]) assert.ok(text.includes(s), `shows: ${s}`);
+  for (const s of ["Proposed: waiting for you", "Live on the website", "Boiler repair in Leeds", "Win", "$0.42", "second review passed", "restore the old title", "internal failure", "AI limit $2.00"]) assert.ok(text.includes(s), `shows: ${s}`);
   assert.ok(text.includes(HOSTILE)); assert.equal(await page.evaluate(() => window.__pwned), undefined);
+  assert.deepEqual(errors, []);
+});
+
+test("agency: settings, Apply, Dismiss and Undo send requests (D93)", { skip: !playwright && "Playwright not installed" }, async (t) => {
+  const { page, base, calls, errors } = await open(t, "agency");
+  await page.waitForSelector("text=Plumber");
+  await page.goto(`${base}/#/s/${SITE.id}/changes`); await page.waitForSelector("#ap-controls");
+  await page.selectOption("#ap-controls select[name=mode]", "auto");
+  await page.fill("#ap-controls input[name=notify]", "team@agency.test");
+  await page.click("#ap-controls button[type=submit]"); await toast(page, "Settings saved");
+  assert.deepEqual(calls.find((c) => c.fn === "autopilot_set_site_controls").b, { p_site: SITE.id, p_mode: "auto", p_paused: false, p_notify: "team@agency.test", p_weekly: true });
+  await page.fill("#ap-budget input[name=usd]", "3"); await page.click("#ap-budget button"); await toast(page, "Daily AI amount saved");
+  assert.deepEqual(calls.find((c) => c.fn === "autopilot_set_ai_budget").b, { p_site: SITE.id, p_usd: 3 });
+  for (const [a, msg] of [["apply", "Apply requested"], ["dismiss", "Proposal dismissed"], ["undo", "Undo requested"]]) {
+    await page.click(`[data-apact="${a}"]`); await toast(page, msg);
+  }
+  assert.deepEqual(calls.filter((c) => c.fn === "autopilot_request_action").map((c) => [c.b.p_job, c.b.p_action]), [["jp", "apply"], ["jp", "dismiss"], ["ja", "undo"]]);
   assert.deepEqual(errors, []);
 });
 
@@ -123,6 +141,7 @@ test("signed-in client: Autopilot changes without cost; no Clients page", { skip
   const text = await page.textContent("#page");
   assert.ok(text.includes("Shorter title that matches searches") && text.includes("Win"));
   assert.ok(!text.includes("$") && !text.includes("AI limit"), "no cost for clients");
+  assert.equal(await page.$("#ap-controls, [data-apact]"), null, "clients get no controls");
   await page.goto(`${base}/#/clients`); await page.waitForSelector("#page");
   assert.equal(calls.filter((c) => ["agency_clients", "revoke_client_user", "create_client"].includes(c.fn)).length, 0, "client never calls agency functions");
   assert.deepEqual(errors, []);

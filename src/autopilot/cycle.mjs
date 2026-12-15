@@ -2,7 +2,8 @@
 // code runs with fakes in tests and with the real adapters in production:
 //
 //   store: { saveJob(record) -> id, saveNotice(notice), saveResult(entry, record), pauseSite(siteId, reason) }
-//   run:   { readPages, agent, review, applier }   as runJob() in runner.mjs takes them
+//   run:   { readPages, agent, review, applier }   as runJob() in runner.mjs takes them; applier may also be a function
+//          (job) -> applier, for a write route that records which job wrote what (the edge applier, D93)
 //
 // Order: candidates -> planner (limits) -> one job at a time through runJob -> ledger -> brake. A site that reaches its
 // failure limit is paused at once and told by an urgent notice; the remaining picked jobs do not start. An applied
@@ -23,8 +24,10 @@ export async function runSite({ site, settings: s, candidates = [], ledger = emp
   // maxJobs: how many to run in this call (a scheduler tick must end within its time limit); the rest run next time.
   for (const picked of plan.picked.slice(0, maxJobs)) {
     const job = { ...picked, id: newId() };
-    const { record, delta, notices } = await runJob({ site, settings: s, job, now, ...run });
+    const applier = typeof run.applier === "function" ? run.applier(job) : run.applier;
+    const { record, delta, notices } = await runJob({ site, settings: s, job, now, ...run, applier });
     record.evidence = job.evidence;
+    if (record.status === "applied" && s.watchDays) record.watchUntil = new Date(Date.parse(record.appliedAt) + s.watchDays * 86400000).toISOString();
     await store.saveJob(record);
     for (const n of notices) await store.saveNotice({ ...n, siteName: site.name });
     const entry = entryFor(record);

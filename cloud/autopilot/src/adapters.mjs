@@ -4,6 +4,7 @@
 
 import { extractPage } from "../../../src/audit/extract.mjs";
 import { needsNotice } from "../../../src/autopilot/catalogue.mjs";
+import { pageFilter } from "../../../src/god/scorecard.mjs";
 
 const UA = "SEO-Autopilot/1.0 (+https://seo.erudience.com)";
 
@@ -34,6 +35,18 @@ export function makeDb({ url, key, fetchImpl = fetch }) {
     markDelivered: (ids) => rpc("autopilot_mark_delivered", { p_ids: ids }),
     runtimeGet: (k) => rpc("autopilot_runtime_get", { p_key: k }),
     runtimeSet: (k, v) => rpc("autopilot_runtime_set", { p_key: k, p_value: v }),
+    // D93: requests from the portal, results, the watch and the weekly email (0007).
+    actionQueue: (limit = 3) => rpc("autopilot_action_queue", { p_limit: limit }),
+    clearRequest: (jobId, reason = null) => rpc("autopilot_clear_request", { p_job: jobId, p_reason: reason }),
+    markJob: (jobId, { status, reason = null, before = null, appliedAt = null, watchUntil = null }) =>
+      rpc("autopilot_mark_job", { p_job: jobId, p_status: status, p_reason: reason, p_before: before, p_applied_at: appliedAt, p_watch_until: watchUntil }),
+    requestUndo: (jobId, reason) => rpc("autopilot_request_undo", { p_job: jobId, p_reason: reason }),
+    edgeUndoJob: (jobId, reason) => rpc("autopilot_edge_undo_job", { p_job: jobId, p_reason: reason }),
+    openResults: () => rpc("autopilot_open_results"),
+    updateResult: (jobId, entry) => rpc("autopilot_update_result", { p_job: jobId, p_entry: entry }),
+    weeklyInput: (from, to) => rpc("autopilot_weekly_input", { p_from: from, p_to: to }),
+    reportsSent: (from) => rpc("autopilot_reports_sent", { p_from: from }),
+    reportSent: (m) => rpc("autopilot_report_sent", { p_from: m.period.from, p_to: m.period.to, p_recipient: m.to, p_sites: m.siteIds, p_subject: m.subject }),
   };
 }
 
@@ -56,6 +69,20 @@ export async function readPage(url, siteHost, fetchImpl = fetch) {
 }
 export const makeReadPages = (siteHost, fetchImpl = fetch) => async (urls) =>
   Object.fromEntries(await Promise.all([...new Set(urls)].slice(0, 10).map(async (u) => [u, await readPage(u, siteHost, fetchImpl)])));
+
+/** Search Console daily series for a set of pages (as the live scorecard reads it): { "YYYY-MM-DD": [clicks, impressions, position] }. */
+export function makeSeriesFetcher({ getToken, fetchImpl = fetch, api = "https://www.googleapis.com/webmasters/v3" }) {
+  return (property) => async (pages, from, to) => {
+    const token = await getToken();
+    const filter = pageFilter(pages);
+    const r = await fetchImpl(`${api}/sites/${encodeURIComponent(property)}/searchAnalytics/query`, { method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ startDate: from, endDate: to, dimensions: ["date"], dimensionFilterGroups: [{ filters: [filter] }], rowLimit: 100 }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(`Search Console: ${j.error?.message || `HTTP ${r.status}`}`);
+    return Object.fromEntries((j.rows || []).map((x) => [x.keys[0], [x.clicks || 0, x.impressions || 0, Number(Number(x.position || 0).toFixed(1))]]));
+  };
+}
 
 /** search_site_data: matching Search Console rows and crawl findings from the stored reports. */
 export function makeSearchData(reports = {}) {

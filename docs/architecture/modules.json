@@ -193,6 +193,7 @@
     "cloud/autopilot/src/tick.mjs": "brain",
     "cloud/autopilot/src/adapters.mjs": "platform",
     "cloud/autopilot/src/http-client.mjs": "platform",
+    "cloud/autopilot/src/steps.mjs": "ship",
     "cloud/autopilot/runner-worker": "platform",
     "cloud/autopilot/edge-worker": "ship",
     "cloud/autopilot/supabase": "platform",

@@ -28,8 +28,10 @@ const inPeriod = (iso, { from, to }) => typeof iso === "string" && iso.slice(0, 
  * One site's week. records: the site's job records; entries: its scorecard entries (results.mjs).
  * Returns { siteName, mode, counts, usd, applied, proposed, undone, finished, open, lines } where lines is plain text.
  */
-export function siteWeek({ site, settings = {}, records = [], entries = [], period }) {
-  const week = records.filter((r) => inPeriod(r.startedAt, period));
+export function siteWeek({ site, settings = {}, records = [], entries = [], period, audience = "agency" }) {
+  // Client users (D93) see only what reached their website: no proposals, failures or cost.
+  const client = audience === "client";
+  const week = records.filter((r) => inPeriod(r.startedAt, period) && (!client || ["applied", "undone"].includes(r.status)));
   const counts = { run: week.length, applied: 0, proposed: 0, "no-change": 0, failed: 0, undone: 0 };
   for (const r of week) { if (FAILED.includes(r.status)) counts.failed++; else if (r.status in counts) counts[r.status]++; }
   const cost = week.reduce((a, r) => a + (Number(r.usd) || 0), 0);
@@ -41,14 +43,15 @@ export function siteWeek({ site, settings = {}, records = [], entries = [], peri
   const total = summarise(entries);
   const mode = settings.mode || "off";
 
-  const L = [`${clean(site.name || site.url, 120)} · ${period.from} to ${period.to} · mode: ${mode}`];
-  L.push(week.length ? `Jobs: ${counts.run} run, ${counts.applied} applied, ${counts.proposed} proposed, ${counts["no-change"]} found nothing to change, ${counts.failed} stopped by a check or error, ${counts.undone} undone. AI cost ${usd(cost)}.` : "No jobs ran this week.");
+  const L = [`${clean(site.name || site.url, 120)} · ${period.from} to ${period.to}${client ? "" : ` · mode: ${mode}`}`];
+  if (client) L.push(week.length ? `Changes on your website this week: ${counts.applied} made, ${counts.undone} put back.` : "No changes were made to your website this week.");
+  else L.push(week.length ? `Jobs: ${counts.run} run, ${counts.applied} applied, ${counts.proposed} proposed, ${counts["no-change"]} found nothing to change, ${counts.failed} stopped by a check or error, ${counts.undone} undone. AI cost ${usd(cost)}.` : "No jobs ran this week.");
   if (applied.length) { L.push("Changed on the site:"); for (const r of applied) L.push(`- ${name(r)}: ${r.changes.map(change).join("; ")}. Why: ${clean(r.why, 300)}`); }
-  if (proposed.length) {
+  if (proposed.length && !client) {
     L.push(mode === "auto" ? "Proposed, not applied (the write route cannot change these fields yet):" : "Would have changed (nothing was changed on the site):");
     for (const r of proposed) L.push(`- ${name(r)}: ${r.changes.map(change).join("; ")}. Why: ${clean(r.why, 300)}`);
   }
-  if (undone.length) { L.push("Undone after the live check:"); for (const r of undone) L.push(`- ${name(r)}: ${clean(r.reasons.join("; "), 300)}`); }
+  if (undone.length) { L.push("Put back:"); for (const r of undone) L.push(`- ${name(r)}${client ? "" : `: ${clean((r.reasons || []).join("; "), 300)}`}`); }
   if (finished.length) { L.push("Results this week:"); for (const e of finished) L.push(`- ${clean(resultLine(e), 600)}`); }
   if (open.length) {
     const next = open.map(firstResultOn).sort()[0];
@@ -59,13 +62,13 @@ export function siteWeek({ site, settings = {}, records = [], entries = [], peri
 }
 
 /**
- * The weekly emails. sites: [{ site, settings, records, entries }] with settings already resolved per site.
+ * The weekly emails. sites: [{ site, settings, records, entries, to?, audience? }] with settings already resolved per site.
  * Returns [{ to, siteIds, subject, text, html }]: one email per recipient; sites without a recipient are skipped.
  */
 export function weeklyEmails(sites = [], { now = new Date().toISOString(), portalUrl = "" } = {}) {
   const period = reportPeriod(now), byTo = new Map();
   for (const s of sites) {
-    const to = recipient(s.settings);
+    const to = s.to || recipient(s.settings); // s.to: a named recipient (agency staff or client user, D93)
     if (!to) continue;
     if (!byTo.has(to)) byTo.set(to, []);
     byTo.get(to).push({ id: s.site.id, week: siteWeek({ ...s, period }) });

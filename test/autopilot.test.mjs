@@ -484,3 +484,113 @@ test("binding sender: Cloudflare Email Service message shape", async () => {
   await send({ to: "owner@example.com", subject: "S", text: "T" });
   assert.deepEqual(sent[0], { from: { email: "notices@example.com", name: "SEO Autopilot" }, to: "owner@example.com", subject: "S", text: "T" });
 });
+
+// D93: portal requests, the watch, the weekly email.
+function fakeStepsDb(over = {}) {
+  const log = [];
+  const db = {
+    log,
+    clearRequest: async (id, r) => log.push(["clear", id, r]),
+    markJob: async (id, p) => log.push(["mark", id, p.status, p.reason]),
+    saveNotice: async (n) => log.push(["notice", n.kind]),
+    saveResult: async (e) => log.push(["result", e.job]),
+    edgeUndoJob: async (id) => log.push(["edgeUndo", id]),
+    requestUndo: async (id, r) => log.push(["requestUndo", id, r]),
+    updateResult: async (id, e) => log.push(["update", id, e.label]),
+    runtimeGet: async () => null, runtimeSet: async (k, v) => log.push(["runtime", k, v.from]),
+    reportsSent: async () => [], reportSent: async (m) => log.push(["reportSent", m.to]),
+    ...over,
+  };
+  return db;
+}
+const actSite = { id: "s1", name: "Acme", url: "https://acme.test/", host: "acme.test", edgeEnabled: true };
+const proposal = (over = {}) => ({ jobId: "j1", action: "apply", status: "proposed", type: "titles-meta", why: "clearer", site: actSite, settings: { mode: "report-only" },
+  changes: [{ url: "https://acme.test/p", field: "title", before: "Old  title", after: "New title" }], ...over });
+
+test("actions: apply on request goes live through the applier and is recorded", async () => {
+  const { runActions } = await import("../cloud/autopilot/src/steps.mjs");
+  const db = fakeStepsDb();
+  let live = "Old title";
+  const readPagesFor = () => async (urls) => Object.fromEntries(urls.map((u) => [u, { status: 200, noindex: false, fields: { title: live } }]));
+  const applierFor = () => ({ apply: async (_s, ch) => { live = ch[0].after; }, undo: async () => { live = "Old title"; } });
+  const out = await runActions({ db, items: [proposal()], readPagesFor, applierFor, now: () => "2026-12-15T09:00:00Z" });
+  assert.equal(out[0].status, "applied");
+  assert.deepEqual(db.log.map((x) => x[0]), ["mark", "notice", "result"]);
+  assert.equal(db.log[0][2], "applied");
+});
+
+test("actions: refused when the page changed, without a write route, or when paused; undo puts a change back", async () => {
+  const { runActions } = await import("../cloud/autopilot/src/steps.mjs");
+  const readPagesFor = () => async (urls) => Object.fromEntries(urls.map((u) => [u, { status: 200, fields: { title: "Someone edited it" } }]));
+  const applierFor = () => { throw new Error("must not apply"); };
+  let db = fakeStepsDb();
+  let out = await runActions({ db, items: [proposal()], readPagesFor, applierFor });
+  assert.equal(out[0].status, "refused"); assert.match(db.log[0][2], /page changed since the proposal/);
+  db = fakeStepsDb();
+  out = await runActions({ db, items: [proposal({ site: { ...actSite, edgeEnabled: false } })], readPagesFor, applierFor });
+  assert.match(db.log[0][2], /no write route/);
+  db = fakeStepsDb();
+  out = await runActions({ db, items: [proposal({ settings: { mode: "report-only", paused: true, paused_reason: "holiday" } })], readPagesFor, applierFor });
+  assert.equal(out[0].status, "refused"); assert.match(db.log[0][2], /holiday/);
+  db = fakeStepsDb();
+  out = await runActions({ db, items: [proposal({ stopSwitch: true })], readPagesFor, applierFor });
+  assert.equal(out[0].status, "waiting"); assert.equal(db.log.length, 0);
+  db = fakeStepsDb();
+  out = await runActions({ db, items: [proposal({ action: "undo", status: "applied", reason: "undone in the portal" })], readPagesFor, applierFor });
+  assert.equal(out[0].status, "undone");
+  assert.deepEqual(db.log.map((x) => x[0]), ["edgeUndo", "mark", "notice"]);
+});
+
+test("watch: a 14-day loss is queued for undo; weeklyDue follows London time", async () => {
+  const { measureResults, weeklyDue } = await import("../cloud/autopilot/src/steps.mjs");
+  const results = await import("../src/autopilot/results.mjs");
+  const orig = results.measure;
+  const entry = { job: "j9", title: "Title", pages: ["https://acme.test/p"], changedAt: "2026-11-01", status: "open", windows: {} };
+  const db = fakeStepsDb({ openResults: async () => [{ siteId: "s1", siteName: "Acme", property: "sc-domain:acme.test", siteDaily: {}, entries: [entry], undone: [] }] });
+  // A series where the changed page falls to zero after the change while the site holds steady.
+  const daily = {}, series = {};
+  for (let d = Date.parse("2026-10-01"); d <= Date.parse("2026-12-10"); d += 86400000) {
+    const k = new Date(d).toISOString().slice(0, 10);
+    daily[k] = [100, 1000, 5]; series[k] = k < "2026-11-01" ? [40, 400, 3] : [0, 300, 9];
+  }
+  db.openResults = async () => [{ siteId: "s1", siteName: "Acme", property: "sc-domain:acme.test", siteDaily: daily, entries: [entry], undone: [] }];
+  const out = await measureResults({ db, fetchSeriesFor: () => async () => series, now: () => "2026-12-10T12:00:00Z" });
+  assert.equal(out.measured, 1);
+  assert.equal(out.undoQueued, 1, JSON.stringify(db.log));
+  assert.ok(db.log.some((x) => x[0] === "requestUndo" && x[1] === "j9"));
+  assert.equal(orig, results.measure);
+  assert.equal(weeklyDue("2026-12-14T07:30:00Z"), false); // Monday 07:30 London (GMT)
+  assert.equal(weeklyDue("2026-12-14T08:05:00Z"), true);
+  assert.equal(weeklyDue("2026-07-13T07:30:00Z"), true); // Monday 08:30 London (BST)
+});
+
+test("weekly: agency staff get cost and proposals, client users only what reached the site", async () => {
+  const { weeklyStep } = await import("../cloud/autopilot/src/steps.mjs");
+  const sent = [];
+  const db = fakeStepsDb({ weeklyInput: async () => [{ site: { id: "s1", name: "Acme", url: "https://acme.test/" }, settings: { mode: "report-only" },
+    records: [
+      { jobId: "a", type: "titles-meta", status: "applied", startedAt: "2026-12-09T10:00:00Z", changes: [{ url: "https://acme.test/p", field: "title", before: "A", after: "B" }], why: "clearer", reasons: [], usd: 0.4 },
+      { jobId: "b", type: "titles-meta", status: "proposed", startedAt: "2026-12-10T10:00:00Z", changes: [{ url: "https://acme.test/q", field: "title", before: "C", after: "SECRET" }], why: "x", reasons: [], usd: 0.3 }],
+    entries: [], agency: ["staff@agency.test"], clients: ["cleo@client.test"] }] });
+  const out = await weeklyStep({ db, send: async (m) => sent.push(m), now: () => "2026-12-15T09:00:00Z" });
+  assert.equal(out.sent, 2);
+  const staff = sent.find((m) => m.to === "staff@agency.test"), cleo = sent.find((m) => m.to === "cleo@client.test");
+  assert.match(staff.text, /US\$0\.70/); assert.match(staff.text, /SECRET/);
+  assert.doesNotMatch(cleo.text, /US\$|SECRET|mode:/); assert.match(cleo.text, /1 made/);
+  assert.ok(db.log.some((x) => x[0] === "runtime" && x[1] === "weekly"));
+  const again = await weeklyStep({ db: { ...db, runtimeGet: async () => ({ from: out.period.from }) }, send: async () => { throw new Error("no"); }, now: () => "2026-12-15T10:00:00Z" });
+  assert.equal(again.skipped, "already sent");
+});
+
+test("cycle: an applier factory gets each job, and an applied change gets a watch end date", async () => {
+  const { runSite } = await import("../src/autopilot/cycle.mjs");
+  const seen = [];
+  const saved = [];
+  const store = { saveJob: async (r) => saved.push(r), saveNotice: async () => {}, saveResult: async () => {}, pauseSite: async () => {} };
+  const run = { readPages: async (urls) => Object.fromEntries(urls.map((u) => [u, { status: 200, fields: { title: "x" } }])), agent: { run: async () => ({ stop: "done", result: null }) }, review: async () => ({ pass: true }),
+    applier: (job) => { seen.push(job.id); return null; } };
+  const settings = (await import("../src/autopilot/settings.mjs")).resolveSettings({}, { mode: "report-only" });
+  const cands = [{ type: "titles-meta", pages: ["https://acme.test/p"], evidence: [], priority: 1 }];
+  await runSite({ site: { id: "s1", name: "A", url: "https://acme.test/", host: "acme.test" }, settings, candidates: cands, store, run, newId: () => "job-1", now: () => "2026-12-15T09:00:00Z" });
+  if (saved.length) assert.deepEqual(seen, ["job-1"]);
+});

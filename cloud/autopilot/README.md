@@ -13,6 +13,8 @@ This folder holds the parts of the new system (D74, D75) that need the network o
 | `supabase/0006_runner_functions.sql` | Service-role functions the runner calls (D92): `autopilot_runner_input`, save job/notice/result, pause site, pending notices, mark delivered, runtime get/set; `autopilot.runtime` table. | **applied 2026-12-15** |
 | `src/adapters.mjs` | Runner adapters: Supabase RPC store, own-site page reader, search data, email senders (Cloudflare binding first, Resend fallback), `ensureAgent` (creates the agent and environment once, kept in `autopilot.runtime`). | tested with fakes |
 | `src/http-client.mjs` | Small fetch client for the Messages and Managed Agents endpoints the runner uses (keeps the Worker bundle at ~56 KB). | tested with a fake fetch; no live call yet |
+| `supabase/0007_controls_and_actions.sql` | Portal controls (D93): `autopilot_set_site_controls` (agency owners/admins), `autopilot_request_action` (Apply / Dismiss / Undo / Cancel), richer `autopilot_site_view`; runner functions for the request queue, job outcomes, edge undo by job, results, weekly email input and log. | checked on local Postgres 16; not applied |
+| `src/steps.mjs` | Runner steps besides AI jobs: requests, results and the watch, weekly email. | tested with fakes |
 | `runner-worker/` | Worker `seo-autopilot-runner`: hourly cron (:17), report-only, one site and one job per tick; `/health` public, `/run` and `/status` need `RUNNER_TOKEN`. Build: `node runner-worker/build.mjs`. | **deployed 2026-12-15, idle** until `ANTHROPIC_API_KEY` and `SUPABASE_SERVICE_KEY` are added |
 | `test/` | Adapter tests: `npm test` in this folder, after `npm install`. | 4 pass |
 

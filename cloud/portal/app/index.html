@@ -1709,6 +1709,7 @@ async function shareLink(s) {
 }
 
 function wire(s) {
+  if (s && (document.getElementById("ap-controls") || document.querySelector("[data-apact]"))) wireChanges(s);
   document.querySelectorAll("[data-kw]").forEach((b) => (b.onclick = () => { state.kwTab = b.dataset.kw; render(); }));
   document.querySelectorAll("[data-pg]").forEach((b) => (b.onclick = () => { state.pgFilter = b.dataset.pg; render(); }));
   const q = $("#kw-q"); if (q) q.oninput = () => { state.kwQ = q.value; const pos = q.selectionStart; render(); const n = $("#kw-q"); n.focus(); n.setSelectionRange(pos, pos); };
@@ -1957,9 +1958,10 @@ wireLanding();
 // The new system's work on one website (autopilot_site_view). Agency staff see every job with cost and undo; client
 // users see only changes that reached the website and their result. Share links never get this page (not anonymous).
 const AP_TYPE = { "titles-meta": "Title and description", "internal-links": "Internal links", schema: "Structured data", "alt-text": "Image descriptions", canonical: "Canonical address", redirects: "Redirect", content: "Page content", indexing: "Indexing request" };
-const AP_STATUS = { applied: ["Live on the website", "ok"], undone: ["Undone", "warn"], proposed: ["Waiting (report only)", "info"], "no-change": ["Nothing to change", ""], dropped: ["Dropped by the checks", ""], stopped: ["Stopped by a limit", "warn"], error: ["Failed", "bad"], started: ["Running", "info"] };
+const AP_STATUS = { applied: ["Live on the website", "ok"], undone: ["Undone", "warn"], proposed: ["Proposed: waiting for you", "info"], "no-change": ["Nothing to change", ""], dropped: ["Dropped by the checks", ""], stopped: ["Stopped by a limit", "warn"], error: ["Failed", "bad"], started: ["Running", "info"] };
 const AP_RESULT = { win: ["Win", "ok"], loss: ["Loss", "bad"], flat: ["No clear change", ""], too_early: ["Too early to tell", "info"], not_enough_data: ["Not enough data", ""], undone: ["Undone", "warn"] };
 const AP_MODE = { off: "Off", "report-only": "Report only: nothing changes on the website", auto: "Automatic: checked changes go live" };
+const AP_FIELD = { title: "Title", meta_description: "Description", h1: "Main heading", jsonld: "Structured data", canonical: "Canonical" };
 const apPill = (map, k) => { const p = map[k] || [k, ""]; return `<span class="pill ${p[1]}">${esc(p[0])}</span>`; };
 async function loadChanges(s) { try { s.changes = await rpc("autopilot_site_view", { p_site: s.id }); s.changesError = null; } catch (e) { s.changes = null; s.changesError = e.message; } }
 
@@ -1973,13 +1975,52 @@ function pChanges(s) {
   if (agency) tiles.push(["Waiting", t.proposed || 0], ["AI cost, 30 days", `$${Number(t.usd30d || 0).toFixed(2)}`]);
   const mode_ = `<div class="card"><div class="ch"><h2>Status</h2>${st.paused ? '<span class="pill warn">Paused</span>' : '<span class="pill ok">Running</span>'}</div><p class="xs muted" style="margin:0">${esc(AP_MODE[st.mode] || st.mode || "")}${agency && st.aiBudgetUsdPerDay != null ? ` · AI limit $${esc(Number(st.aiBudgetUsdPerDay).toFixed(2))} a day` : agency ? " · AI limit not set" : ""}</p></div>`;
   const kpis = `<div class="grid g4">${tiles.map(([k, n]) => kpi(esc(k), esc(String(n)), "", "")).join("")}</div>`;
-  const rows = (v.changes || []).map((c) => `<div class="row" style="display:block"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="t" style="flex:1;min-width:180px">${esc(AP_TYPE[c.type] || c.type)}</div>${apPill(AP_STATUS, c.status)}${c.result ? apPill(AP_RESULT, c.result) : ""}</div>
+  const manage = agency && v.canManage;
+  const detail = (c) => (c.detail || []).length && (c.status !== "proposed" || agency) ? `<div class="xs" style="margin-top:6px">${c.detail.slice(0, 6).map((d) => `<div style="margin:2px 0"><b>${esc(AP_FIELD[d.field] || d.field)}</b> on ${esc((d.url || "").replace(/^https?:\/\/[^/]+/, "") || "/")}: <span class="muted">"${esc(d.before)}"</span> → "${esc(d.after)}"</div>`).join("")}</div>` : "";
+  const actions = (c) => {
+    if (!manage) return "";
+    if (c.requested) return `<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><span class="pill info">${c.requested === "apply" ? "Apply requested" : "Undo requested"}: runs within the hour</span><button class="btn sm ghost" data-apact="cancel" data-job="${esc(c.id)}">Cancel</button></div>`;
+    if (c.status === "proposed" && !c.dismissed) return `<div style="margin-top:8px;display:flex;gap:8px"><button class="btn sm" data-apact="apply" data-job="${esc(c.id)}"${st.edgeEnabled ? "" : ' disabled title="Connect this website through Cloudflare first"'}>Apply</button><button class="btn sm ghost" data-apact="dismiss" data-job="${esc(c.id)}">Dismiss</button></div>`;
+    if (c.status === "applied") return `<div style="margin-top:8px"><button class="btn sm ghost" data-apact="undo" data-job="${esc(c.id)}">Undo</button></div>`;
+    return "";
+  };
+  const rows = (v.changes || []).map((c) => `<div class="row" style="display:block"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="t" style="flex:1;min-width:180px">${esc(AP_TYPE[c.type] || c.type)}</div>${c.dismissed ? '<span class="pill">Dismissed</span>' : apPill(AP_STATUS, c.status)}${c.result ? apPill(AP_RESULT, c.result) : ""}</div>
       <div class="s">${esc(String(c.appliedAt || c.startedAt || "").slice(0, 10))}${(c.pages || []).length ? ` · ${(c.pages || []).slice(0, 3).map((p) => esc(p.replace(/^https?:\/\/[^/]+/, "") || "/")).join(", ")}${c.pages.length > 3 ? ` and ${c.pages.length - 3} more` : ""}` : ""}${c.watchUntil && c.status === "applied" ? ` · watched until ${esc(String(c.watchUntil).slice(0, 10))}` : ""}${agency && c.usd != null ? ` · $${esc(Number(c.usd).toFixed(2))}` : ""}</div>
-      ${c.why ? `<div class="xs" style="margin-top:6px">${esc(c.why)}</div>` : ""}${c.expectedEffect ? `<div class="xs muted" style="margin-top:4px">Expected: ${esc(c.expectedEffect)}</div>` : ""}
-      ${agency && (c.reasons || []).length ? `<div class="xs muted" style="margin-top:4px">Checks: ${(c.reasons || []).map(esc).join("; ")}</div>` : ""}${agency && c.undo ? `<div class="xs muted" style="margin-top:4px">Undo: ${esc(c.undo)}</div>` : ""}</div>`).join("")
-    || `<div class="empty">${agency ? "No jobs yet. The first ones run in report-only mode, so they show here as waiting." : "No changes yet. Your SEO team will list each change here as it goes live."}</div>`;
+      ${c.why ? `<div class="xs" style="margin-top:6px">${esc(c.why)}</div>` : ""}${detail(c)}${c.expectedEffect ? `<div class="xs muted" style="margin-top:4px">Expected: ${esc(c.expectedEffect)}</div>` : ""}
+      ${agency && (c.reasons || []).length ? `<div class="xs muted" style="margin-top:4px">Checks: ${(c.reasons || []).map(esc).join("; ")}</div>` : ""}${agency && c.undo ? `<div class="xs muted" style="margin-top:4px">Undo: ${esc(c.undo)}</div>` : ""}${actions(c)}</div>`).join("")
+    || `<div class="empty">${agency ? "No jobs yet. In report-only mode each checked change shows here as a proposal you can apply or dismiss." : "No changes yet. Your SEO team will list each change here as it goes live."}</div>`;
+  const controls = !manage ? "" : `<div class="card"><div class="ch"><h2>Autopilot settings</h2></div>
+    <form id="ap-controls" style="display:grid;gap:10px;max-width:520px">
+      <label class="xs">Mode <select name="mode">${["off", "report-only", "auto"].map((k) => `<option value="${k}"${st.mode === k ? " selected" : ""}${k === "auto" && !st.edgeEnabled ? " disabled" : ""}>${esc(AP_MODE[k])}${k === "auto" && !st.edgeEnabled ? " (connect through Cloudflare first)" : ""}</option>`).join("")}</select></label>
+      <label class="xs"><input type="checkbox" name="paused"${st.paused && !st.stopSwitch ? " checked" : ""}> Pause this website (nothing runs until you untick it)</label>
+      <label class="xs">Urgent notices go to <input type="email" name="notify" value="${esc(st.notify || "")}" placeholder="name@example.com"> <span class="muted">(empty: no urgent emails)</span></label>
+      <label class="xs"><input type="checkbox" name="weekly"${st.weekly !== false ? " checked" : ""}> Weekly email on Mondays to your team and this website's client users</label>
+      <div><button class="btn sm" type="submit">Save settings</button></div>
+    </form>${v.canSetBudget ? `<form id="ap-budget" style="display:flex;gap:8px;align-items:end;margin-top:12px"><label class="xs">Daily AI amount for this website (US$, platform admin) <input type="number" name="usd" min="0.01" step="0.01" value="${st.aiBudgetUsdPerDay != null ? esc(String(st.aiBudgetUsdPerDay)) : ""}" placeholder="not set"></label><button class="btn sm ghost" type="submit">Set amount</button></form>` : ""}
+    ${st.stopSwitch ? '<p class="xs muted">The platform stop switch is on: nothing runs on any website.</p>' : ""}</div>`;
   const notes = (v.notices || []).length ? `<div class="card pad0"><div class="ch"><h2>Notices</h2></div><div class="list">${v.notices.map((n) => `<div class="row"><div><div class="t">${esc(n.text)}</div><div class="s">${esc(String(n.at || "").slice(0, 16).replace("T", " "))}</div></div></div>`).join("")}</div></div>` : "";
-  return head + mode_ + kpis + `<div class="card pad0"><div class="ch"><h2>${agency ? "Jobs" : "Changes"}</h2></div><div class="list">${rows}</div></div>` + notes;
+  return head + mode_ + kpis + controls + `<div class="card pad0"><div class="ch"><h2>${agency ? "Jobs" : "Changes"}</h2></div><div class="list">${rows}</div></div>` + notes;
+}
+
+// Settings, Apply, Dismiss, Undo (D93). Each click is a request; the runner acts on it within the hour.
+function wireChanges(s) {
+  const again = async (msg) => { await loadChanges(s); $("#page").innerHTML = pChanges(s); wireChanges(s); toast(msg); };
+  const f = $("#ap-controls");
+  if (f) f.onsubmit = async (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    try { await rpc("autopilot_set_site_controls", { p_site: s.id, p_mode: d.get("mode"), p_paused: d.get("paused") === "on", p_notify: String(d.get("notify") || ""), p_weekly: d.get("weekly") === "on" }); await again("Settings saved."); } catch (err) { toast(err.message); }
+  };
+  const b = $("#ap-budget");
+  if (b) b.onsubmit = async (e) => {
+    e.preventDefault(); const v = new FormData(b).get("usd");
+    try { await rpc("autopilot_set_ai_budget", { p_site: s.id, p_usd: v === "" ? null : Number(v) }); await again("Daily AI amount saved."); } catch (err) { toast(err.message); }
+  };
+  const MSG = { apply: "Apply requested. It goes live within the hour after a fresh check of the page.", dismiss: "Proposal dismissed.", undo: "Undo requested. The page goes back within the hour.", cancel: "Request cancelled." };
+  document.querySelectorAll("[data-apact]").forEach((btn) => (btn.onclick = async () => {
+    const a = btn.dataset.apact;
+    if (a === "undo" && !confirm("Put this change back on the website?")) return;
+    try { await rpc("autopilot_request_action", { p_job: btn.dataset.job, p_action: a }); await again(MSG[a]); } catch (err) { toast(err.message); }
+  }));
 }
 
 // Agency staff: every client, its websites and people, in one place (agency_clients). Built on the live functions

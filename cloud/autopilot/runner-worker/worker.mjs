@@ -1,43 +1,72 @@
-// seo-autopilot-runner (D92): the new system's scheduler. A Cloudflare cron calls tick() with the real adapters.
-// Separate from the live seo-god Worker (D75). Report-only is enforced here as well as by settings: no applier is
-// passed, so every job ends at "proposed" and nothing reaches a website until a later, owner-approved change adds one.
+// seo-autopilot-runner (D92, D93): the new system's scheduler. A Cloudflare cron calls runOnce() every hour with the
+// real adapters. Separate from the live seo-god Worker (D75). Each tick, in this order:
+//   1. requests from the portal (Apply / Undo; at most 3), through the Cloudflare edge write route;
+//   2. results of applied changes in Search Console, and the watch (a clear 14-day loss is queued for undo);
+//   3. the weekly email (from Monday 08:00 London; agency staff and the site's client users);
+//   4. one AI job on one site (sites take turns), unless steps 1-3 used more than 2 minutes.
+// What a job may do follows each site's mode: report-only ends at "proposed"; auto applies through the edge route,
+// only for sites with edge_enabled. Nothing else writes to a website.
 //
-// Secrets (Worker secrets, never in the repository): ANTHROPIC_API_KEY, SUPABASE_SERVICE_KEY, RUNNER_TOKEN (manual run
-// and status), RESEND_API_KEY (optional fallback for email). Binding: EMAIL (Cloudflare Email Service). Vars: SUPABASE_URL, NOTICE_FROM (a bare address on an onboarded domain), PORTAL_URL, MAX_SITES, MAX_JOBS (per tick: one job by default, so a tick ends within
-// the 15-minute limit of a scheduled Worker; sites set per_job_minutes 12).
-// Without the Anthropic or Supabase secret the cron does nothing and /health says what is missing.
+// Secrets (Worker secrets, never in the repository): SUPABASE_SERVICE_KEY (needed for everything), ANTHROPIC_API_KEY
+// (AI jobs), GOOGLE_KEY_JSON (results and the watch; the same service account as seo-god), RUNNER_TOKEN (manual run and
+// status), RESEND_API_KEY (optional email fallback). Binding: EMAIL (Cloudflare Email Service). Vars: SUPABASE_URL,
+// NOTICE_FROM, PORTAL_URL, MAX_SITES, MAX_JOBS (one job per tick by default; sites set per_job_minutes 12, so a tick
+// ends within a scheduled Worker's 15 minutes).
 
 import { makeHttpClient } from "../src/http-client.mjs";
-import { tick } from "../src/tick.mjs";
+import { tick, sendNotices } from "../src/tick.mjs";
+import { runActions, measureResults, weeklyStep } from "../src/steps.mjs";
 import { makeAgentRunner } from "../src/managed-agent.mjs";
 import { makeReviewer } from "../src/review.mjs";
 import { AGENT, ENVIRONMENT } from "../src/agent-config.mjs";
-import { makeDb, makeReadPages, makeSearchData, makeResendSender, makeBindingSender, ensureAgent, readPage } from "../src/adapters.mjs";
+import { makeEdgeApplier, makeRestStore } from "../src/edge-applier.mjs";
+import { makeDb, makeReadPages, makeSearchData, makeResendSender, makeBindingSender, makeSeriesFetcher, ensureAgent, readPage } from "../src/adapters.mjs";
+import { googleToken } from "../../../src/god/search-console.mjs";
 
-const missing = (env) => ["ANTHROPIC_API_KEY", "SUPABASE_SERVICE_KEY"].filter((k) => !env[k]);
+const missing = (env) => ["SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY", "GOOGLE_KEY_JSON"].filter((k) => !env[k]);
 
-export async function runOnce(env, { log = console.log } = {}) {
-  const miss = missing(env);
-  if (miss.length) { log(`runner idle: missing ${miss.join(", ")}`); return { idle: true, missing: miss }; }
+export async function runOnce(env, { log = console.log, now = () => new Date().toISOString() } = {}) {
+  if (!env.SUPABASE_SERVICE_KEY) { log("runner idle: missing SUPABASE_SERVICE_KEY"); return { idle: true, missing: missing(env) }; }
+  const t0 = Date.now();
   const db = makeDb({ url: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY });
-  const client = makeHttpClient({ apiKey: env.ANTHROPIC_API_KEY });
-  const review = makeReviewer({ client });
-  let ids = null;
-  const run = async (x) => {
-    const searchData = makeSearchData(x.reports || {});
-    const tools = { readPage: (u) => readPage(u, x.site.host), searchData };
-    return {
-      readPages: makeReadPages(x.site.host), review, applier: null,
-      agent: { run: async (brief, caps) => {
-        ids = ids || await ensureAgent({ client, db, agent: AGENT, environment: ENVIRONMENT });
-        return makeAgentRunner({ client, agentId: ids.agentId, environmentId: ids.environmentId, tools, log }).run(brief, caps);
-      } },
-    };
-  };
+  const edgeStore = makeRestStore({ url: env.SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_KEY });
+  const applierFor = (site, jobId) => (site.edgeEnabled ? makeEdgeApplier({ db: edgeStore, jobId }) : null);
   const send = emailSender(env);
-  const out = await tick({ db, run, send, portalUrl: env.PORTAL_URL || "", maxSites: Number(env.MAX_SITES) || 1, maxJobs: Number(env.MAX_JOBS) || 1, rotate: Math.floor(Date.now() / 3600000) });
-  await db.runtimeSet("last_tick", { at: out.at, stopped: out.stopped, emails: out.emails,
-    sites: out.sites.map((s) => ({ siteId: s.siteId, mode: s.mode, skipped: s.skipped, error: s.error, candidates: s.candidates, ran: (s.ran || []).map((r) => r.status), paused: s.paused })) }).catch(() => {});
+  const out = { at: now(), steps: {} };
+  const step = async (name, fn) => { try { out.steps[name] = await fn(); } catch (e) { out.steps[name] = { error: String(e.message).slice(0, 300) }; } };
+
+  await step("actions", async () => runActions({ db, items: await db.actionQueue(3), readPagesFor: (site) => makeReadPages(site.host), applierFor, now }));
+  if (env.GOOGLE_KEY_JSON) {
+    let token = null;
+    const getToken = async () => (token = token || await googleToken(env.GOOGLE_KEY_JSON));
+    await step("results", () => measureResults({ db, fetchSeriesFor: makeSeriesFetcher({ getToken }), now }));
+  } else out.steps.results = { skipped: "GOOGLE_KEY_JSON not set" };
+  await step("weekly", () => weeklyStep({ db, send, now, portalUrl: env.PORTAL_URL || "" }));
+
+  if (!env.ANTHROPIC_API_KEY) out.steps.jobs = { skipped: "ANTHROPIC_API_KEY not set" };
+  else if (Date.now() - t0 > 120000) out.steps.jobs = { skipped: "earlier steps took over 2 minutes; next tick" };
+  else await step("jobs", async () => {
+    const client = makeHttpClient({ apiKey: env.ANTHROPIC_API_KEY });
+    const review = makeReviewer({ client });
+    let ids = null;
+    const run = async (x) => {
+      const tools = { readPage: (u) => readPage(u, x.site.host), searchData: makeSearchData(x.reports || {}) };
+      return {
+        readPages: makeReadPages(x.site.host), review,
+        applier: (job) => applierFor(x.site, job.id),
+        agent: { run: async (brief, caps) => {
+          ids = ids || await ensureAgent({ client, db, agent: AGENT, environment: ENVIRONMENT });
+          return makeAgentRunner({ client, agentId: ids.agentId, environmentId: ids.environmentId, tools, log }).run(brief, caps);
+        } },
+      };
+    };
+    const r = await tick({ db, run, send, portalUrl: env.PORTAL_URL || "", maxSites: Number(env.MAX_SITES) || 1, maxJobs: Number(env.MAX_JOBS) || 1, rotate: Math.floor(Date.now() / 3600000), now });
+    return { stopped: r.stopped, emails: r.emails,
+      sites: r.sites.map((s) => ({ siteId: s.siteId, mode: s.mode, skipped: s.skipped, error: s.error, candidates: s.candidates, ran: (s.ran || []).map((x) => x.status), paused: s.paused })) };
+  });
+  // Without an AI job this tick, notices from steps 1-2 are still emailed.
+  if (!out.steps.jobs?.emails) await step("notices", () => sendNotices({ db, send, portalUrl: env.PORTAL_URL || "" }));
+  await db.runtimeSet("last_tick", out).catch(() => {});
   log(JSON.stringify(out));
   return out;
 }
@@ -54,7 +83,7 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "report-only" });
+    if (u.pathname === "/health") return json({ ok: true, missing: missing(env), email: emailSender(env) ? (env.EMAIL ? "cloudflare" : "resend") : false, mode: "per site settings" });
     const authed = env.RUNNER_TOKEN && req.headers.get("authorization") === `Bearer ${env.RUNNER_TOKEN}`;
     if (!authed) return json({ error: "not allowed" }, 403);
     if (u.pathname === "/run" && req.method === "POST") return json(await runOnce(env));
