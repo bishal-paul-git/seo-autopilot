@@ -1290,3 +1290,4 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - **The watch (my proposal, inside the agreed topic 3 rule):** the 14-day result uses the live scorecard method (changed pages against the rest of the site); a clear loss is undone automatically; a 28-day loss is reported, not undone. Tradeoff: simpler than the per-page watch in `src/analysis/watch.mjs` and earlier than 28 days, but it needs the Google key on the runner.
 - **How:** a click only records a request (`autopilot_request_action`); the hourly runner acts on it. That keeps every website write in one place (the runner, service role) with one audit trail. Cost: up to an hour's wait after Apply.
 
+Deployment (2026-12-15 ~07:50 UTC, owner's go "Deploy all three"): 0007 applied, portal published, runner Worker updated; see CHANGELOG. No change to the decision.
