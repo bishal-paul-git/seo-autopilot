@@ -13,7 +13,7 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 | 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices by email (D81) |
 | 4 | Erudience: how changes reach erudience.com | **agreed 2026-12-15** (D83): Cloudflare in front of the site |
 | 5 | Results: how each change is measured and how you hear about it | **drafted 2026-12-15** (D89): proposal and three questions below; code built and tested offline, not applied |
-| 6 | Users and agencies: what they connect, see and control | started (D85): every website connects through Cloudflare; guide on the portal's Connections page and in `docs/connect-cloudflare.md` |
+| 6 | Users and agencies: what they connect, see and control | drafted (D91): Clients page, Autopilot changes page for agency and clients, access functions, scheduler tick, built offline; started (D85): every website connects through Cloudflare; guide on the portal's Connections page and in `docs/connect-cloudflare.md` |
 | 7 | Cost: per job, per site, who pays | not started |
 
 ## Topic 1: the work
@@ -163,3 +163,22 @@ Questions for the owner:
 3. Do you also want a monthly summary (all sites, all labels, total AI cost), or is the weekly email enough for now?
 
 Not decided here: a results page in the portal (topic 6) and anything about cost per site or who pays (topic 7).
+
+## Topic 6: agencies, partners and clients (draft, D91; built offline, waiting for the owner's go to apply)
+
+Owner (2026-12-15): one system where Erudience, partner agencies, SEOs and developers run their own websites and their clients' websites, and where each client sees their own websites, what was done and gets notices.
+
+Proposal, built on what is already live in the portal (agencies D27, client accounts and requests R1-P2, invite-only signup D59) so no second user system is made:
+
+1. **Who is who.** An *agency* is a workspace (Erudience is one; each partner gets its own, by invite). Its *staff* (owner or member) run every website in it. A *client* is a business the agency works for; each website belongs to at most one client. *Client users* sign in by invite and see only their client's websites. Nobody sees another agency's data (database rules, not only the menu).
+2. **What the agency does.** A new **Clients** page: every client with its websites, people, pending invites and open requests; create a client, add a website, invite someone, remove someone. Per website, the existing pages plus **Autopilot changes**: every job of the new system with cost, the checks it passed or failed, and how to undo it.
+3. **What a client sees.** Their websites' reports (as today), their requests to the agency (as today), and **Autopilot changes** limited to changes that went live: what changed, why, the expected effect, and the result (win, loss, no clear change, too early). Never cost, AI limits, proposals, errors or approvals. Share links (no sign-in) do not get this page.
+4. **Notices.** Urgent notices by email the same day, the rest in the weekly email (topic 5), to the address in the site's settings; signed-in people also see them in the portal. Per-person email choices reuse the live `email_prefs`. Until an email sender (SMTP) is set, notices are kept and shown in the portal only.
+5. **Never for clients or partners:** approving work, changing limits, the daily AI amount, the stop switch, or the website connection. Those stay with the agency's owner and the platform admin.
+
+Built and tested offline (not applied, not published): `cloud/autopilot/supabase/0005_portal_access.sql` (`autopilot_site_view`, `agency_clients`, `revoke_client_user`; needs 0004), `check-portal-local.sql`; portal `#/clients` and the per-site `changes` page; `test/portal-clients.test.mjs`. The scheduler tick that runs the new system on a timer is in `cloud/autopilot/src/tick.mjs` (tested with fakes; no Worker cron yet).
+
+Questions for the owner:
+1. Should partner agencies pay, or is it invite-only and free for now? (topic 7)
+2. Can a partner agency see Erudience's playbooks and agent instructions (they are open source), or only the results?
+3. Portal address: keep seo.erudience.com, or also serve it at search.erudience.com (free in DNS today)?

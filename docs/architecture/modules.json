@@ -190,6 +190,7 @@
     "cloud/autopilot/src/managed-agent.mjs": "team",
     "cloud/autopilot/src/review.mjs": "ship",
     "cloud/autopilot/src/edge-applier.mjs": "ship",
+    "cloud/autopilot/src/tick.mjs": "brain",
     "cloud/autopilot/edge-worker": "ship",
     "cloud/autopilot/supabase": "platform",
     "cloud/autopilot/test": "platform",

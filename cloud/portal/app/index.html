@@ -540,7 +540,7 @@ const I = {
   flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 7h4a2 2 0 0 1 2 2v5"/></svg>',
   out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
 };
-const PAGES = [["overview", "Overview", I.home], ["pipeline", "Live pipeline", I.flow], ["connections", "Connections", I.plug], ["traffic", "Traffic", I.trend], ["keywords", "Keywords", I.key], ["pages", "Pages", I.page], ["locations", "Locations", I.pin], ["plan", "Coming next", I.plan], ["report", "Weekly report", I.report], ["god", "SEO God", I.spark], ["scorecard", "Results of changes", I.report], ["brief", "Business brief", I.page], ["requests", "Requests", I.inbox], ["approvals", "Approvals", I.check], ["team", "SEO team", I.team], ["connect", "Connection", I.plug]];
+const PAGES = [["overview", "Overview", I.home], ["pipeline", "Live pipeline", I.flow], ["connections", "Connections", I.plug], ["traffic", "Traffic", I.trend], ["keywords", "Keywords", I.key], ["pages", "Pages", I.page], ["locations", "Locations", I.pin], ["plan", "Coming next", I.plan], ["report", "Weekly report", I.report], ["god", "SEO God", I.spark], ["changes", "Autopilot changes", I.check], ["scorecard", "Results of changes", I.report], ["brief", "Business brief", I.page], ["requests", "Requests", I.inbox], ["approvals", "Approvals", I.check], ["team", "SEO team", I.team], ["connect", "Connection", I.plug]];
 const AGENCY_ONLY = new Set(["god", "brief", "approvals", "team", "connect", "agent", "scorecard"]); // never shown to clients (D27: reporting only)
 const MOBILE_TABS = ["overview", "traffic", "keywords", "pages"];
 const ACCOUNT_ONLY = new Set(["pipeline", "connections"]); // need a signed-in agency member or client user: not on anonymous share links
@@ -1676,16 +1676,16 @@ let CUR_SITE = null;
 /* ---------- Shell ---------- */
 let mode = "agency", clientAccount = false;
 const link = (s, page) => `#/${mode === "client" ? (clientAccount ? "k" : "c") : "s"}/${s.key}/${page}`;
-const visible = ([k]) => !(mode === "client" && AGENCY_ONLY.has(k)) && !((k === "requests" || ACCOUNT_ONLY.has(k)) && mode === "client" && !clientAccount);
+const visible = ([k]) => !(mode === "client" && AGENCY_ONLY.has(k)) && !((k === "requests" || k === "changes" || ACCOUNT_ONLY.has(k)) && mode === "client" && !clientAccount);
 const brandMark = '<span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#052a1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg></span>';
 function shell(s, page) {
   const pages = PAGES.filter(visible).map(([k, t, ic]) => [k, k === "requests" && mode === "agency" ? "Client requests" : t, ic]);
   $("#rail").innerHTML = `<a class="brand" href="${mode === "client" && s ? link(s, "overview") : "#/"}">${brandMark}<span><b>${mode === "client" && s ? esc(s.name) : "SEO Autopilot"}</b><span>${mode === "client" ? (s?.brand?.name ? `SEO dashboard by ${esc(s.brand.name)}` : "SEO dashboard") : "Workspace"}</span></span></a>
     ${s ? `<div><div class="lbl">Dashboard</div><nav>${pages.map(([k, t, ic]) => `<a href="${link(s, k)}" aria-current="${k === page ? "page" : "false"}">${ic}${t}</a>`).join("")}</nav></div>` : ""}
     ${mode === "client" && clientAccount ? `<div><div class="lbl">Account</div><nav>${CLIENT_SITES.length > 1 ? `<a href="#/">${I.grid}Your websites</a>` : ""}<a href="#/notes" aria-current="${page === "notes" ? "page" : "false"}">${I.inbox}Notifications${unreadBadge()}</a><a href="#/logout">${I.out}Sign out</a></nav></div>` : ""}
-    ${mode === "agency" && session ? `<div><div class="lbl">Websites</div><nav><a href="#/" aria-current="${!s && page !== "add" ? "page" : "false"}">${I.grid}Portfolio</a>${SITES.map((x) => `<a href="#/s/${x.key}/overview" aria-current="${s && x.key === s.key ? "page" : "false"}"><span class="dot ${x.status === "live" ? "live" : "setup"}"></span>${esc(x.name)}</a>`).join("")}<a href="#/add" aria-current="${page === "add" ? "page" : "false"}">${I.plus}Connect a website</a><a href="#/notes" aria-current="${page === "notes" ? "page" : "false"}">${I.inbox}Notifications${unreadBadge()}</a><a href="#/ops" aria-current="${page === "ops" ? "page" : "false"}">${I.report}Operations</a><a href="#/team" aria-current="${page === "teampage" ? "page" : "false"}">${I.people}Team and brand</a><a href="#/logout">${I.out}Sign out</a></nav></div>` : ""}
+    ${mode === "agency" && session ? `<div><div class="lbl">Websites</div><nav><a href="#/" aria-current="${!s && page !== "add" ? "page" : "false"}">${I.grid}Portfolio</a>${SITES.map((x) => `<a href="#/s/${x.key}/overview" aria-current="${s && x.key === s.key ? "page" : "false"}"><span class="dot ${x.status === "live" ? "live" : "setup"}"></span>${esc(x.name)}</a>`).join("")}<a href="#/add" aria-current="${page === "add" ? "page" : "false"}">${I.plus}Connect a website</a><a href="#/notes" aria-current="${page === "notes" ? "page" : "false"}">${I.inbox}Notifications${unreadBadge()}</a><a href="#/clients" aria-current="${page === "clients" ? "page" : "false"}">${I.people}Clients</a><a href="#/ops" aria-current="${page === "ops" ? "page" : "false"}">${I.report}Operations</a><a href="#/team" aria-current="${page === "teampage" ? "page" : "false"}">${I.people}Team and brand</a><a href="#/logout">${I.out}Sign out</a></nav></div>` : ""}
     <div class="foot">${s ? `Data from ${[hasGsc(s) && "Google Search Console", s.ga4 && !s.ga4.error && "Google Analytics", "the site audit"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")}. Updated ${esc(s.lastAt ? s.lastAt.slice(0, 10) : last(s).day || "–")}.` : session ? esc(session.email || "") : ""}</div>`;
-  const title = s ? (PAGES.find(([k]) => k === page) || PAGES[0])[1] : { add: "Connect a website", login: "Sign in", teampage: "Team and brand", ops: "Operations", notes: "Notifications" }[page] || "Portfolio";
+  const title = s ? (PAGES.find(([k]) => k === page) || PAGES[0])[1] : { add: "Connect a website", login: "Sign in", teampage: "Team and brand", clients: "Clients", ops: "Operations", notes: "Notifications" }[page] || "Portfolio";
   $("#hdr").innerHTML = `<span class="mobile-brand">${brandMark}</span>
     <div class="site"><b>${s ? esc(s.name) : "SEO Autopilot"}</b><span>${esc(title)}${s && s.status === "live" && s.lastAt ? ` · updated ${esc(s.lastAt.slice(0, 10))}` : ""}</span></div><span class="sp"></span>
     ${s && mode === "agency" ? `<button class="btn" id="share">${I.share}<span>Client link</span></button>` : ""}
@@ -1953,7 +1953,69 @@ function wireLanding() {
 }
 wireLanding();
 
-const PAGE_FN = { brief: pBrief, overview: pOverview, traffic: pTraffic, keywords: pKeywords, pages: pPages, locations: pLocations, plan: pPlan, report: pReport, team: pTeam, connect: pConnect, approvals: pApprovals, god: pGod, scorecard: pScorecard, requests: (s) => (mode === "agency" ? pInbox(s) : pRequests(s)) };
+/* ---------- Autopilot changes and the agency's Clients page (D91, topic 6 draft) ---------- */
+// The new system's work on one website (autopilot_site_view). Agency staff see every job with cost and undo; client
+// users see only changes that reached the website and their result. Share links never get this page (not anonymous).
+const AP_TYPE = { "titles-meta": "Title and description", "internal-links": "Internal links", schema: "Structured data", "alt-text": "Image descriptions", canonical: "Canonical address", redirects: "Redirect", content: "Page content", indexing: "Indexing request" };
+const AP_STATUS = { applied: ["Live on the website", "ok"], undone: ["Undone", "warn"], proposed: ["Waiting (report only)", "info"], "no-change": ["Nothing to change", ""], dropped: ["Dropped by the checks", ""], stopped: ["Stopped by a limit", "warn"], error: ["Failed", "bad"], started: ["Running", "info"] };
+const AP_RESULT = { win: ["Win", "ok"], loss: ["Loss", "bad"], flat: ["No clear change", ""], too_early: ["Too early to tell", "info"], not_enough_data: ["Not enough data", ""], undone: ["Undone", "warn"] };
+const AP_MODE = { off: "Off", "report-only": "Report only: nothing changes on the website", auto: "Automatic: checked changes go live" };
+const apPill = (map, k) => { const p = map[k] || [k, ""]; return `<span class="pill ${p[1]}">${esc(p[0])}</span>`; };
+async function loadChanges(s) { try { s.changes = await rpc("autopilot_site_view", { p_site: s.id }); s.changesError = null; } catch (e) { s.changes = null; s.changesError = e.message; } }
+
+function pChanges(s) {
+  const agency = mode === "agency";
+  const head = `<div><h1>Autopilot changes</h1><p class="lead">${agency ? `Everything the autopilot did or proposed on ${esc(host(s.url))}, with what it cost and how to undo it.` : `Changes made to ${esc(host(s.url))} by your SEO team's autopilot, and whether each one helped.`}</p></div>`;
+  const v = s.changes;
+  if (!v) return head + `<div class="callout">The autopilot is not switched on for this ${agency ? "workspace" : "website"} yet.${agency && s.changesError ? ` <span class="xs muted">${esc(s.changesError)}</span>` : ""}</div>`;
+  const t = v.totals || {}, st = v.settings || {};
+  const tiles = [["Live changes", t.applied || 0], ["Wins", t.wins || 0], ["Losses", t.losses || 0], ["Undone", t.undone || 0]];
+  if (agency) tiles.push(["Waiting", t.proposed || 0], ["AI cost, 30 days", `$${Number(t.usd30d || 0).toFixed(2)}`]);
+  const mode_ = `<div class="card"><div class="ch"><h2>Status</h2>${st.paused ? '<span class="pill warn">Paused</span>' : '<span class="pill ok">Running</span>'}</div><p class="xs muted" style="margin:0">${esc(AP_MODE[st.mode] || st.mode || "")}${agency && st.aiBudgetUsdPerDay != null ? ` · AI limit $${esc(Number(st.aiBudgetUsdPerDay).toFixed(2))} a day` : agency ? " · AI limit not set" : ""}</p></div>`;
+  const kpis = `<div class="grid g4">${tiles.map(([k, n]) => kpi(esc(k), esc(String(n)), "", "")).join("")}</div>`;
+  const rows = (v.changes || []).map((c) => `<div class="row" style="display:block"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="t" style="flex:1;min-width:180px">${esc(AP_TYPE[c.type] || c.type)}</div>${apPill(AP_STATUS, c.status)}${c.result ? apPill(AP_RESULT, c.result) : ""}</div>
+      <div class="s">${esc(String(c.appliedAt || c.startedAt || "").slice(0, 10))}${(c.pages || []).length ? ` · ${(c.pages || []).slice(0, 3).map((p) => esc(p.replace(/^https?:\/\/[^/]+/, "") || "/")).join(", ")}${c.pages.length > 3 ? ` and ${c.pages.length - 3} more` : ""}` : ""}${c.watchUntil && c.status === "applied" ? ` · watched until ${esc(String(c.watchUntil).slice(0, 10))}` : ""}${agency && c.usd != null ? ` · $${esc(Number(c.usd).toFixed(2))}` : ""}</div>
+      ${c.why ? `<div class="xs" style="margin-top:6px">${esc(c.why)}</div>` : ""}${c.expectedEffect ? `<div class="xs muted" style="margin-top:4px">Expected: ${esc(c.expectedEffect)}</div>` : ""}
+      ${agency && (c.reasons || []).length ? `<div class="xs muted" style="margin-top:4px">Checks: ${(c.reasons || []).map(esc).join("; ")}</div>` : ""}${agency && c.undo ? `<div class="xs muted" style="margin-top:4px">Undo: ${esc(c.undo)}</div>` : ""}</div>`).join("")
+    || `<div class="empty">${agency ? "No jobs yet. The first ones run in report-only mode, so they show here as waiting." : "No changes yet. Your SEO team will list each change here as it goes live."}</div>`;
+  const notes = (v.notices || []).length ? `<div class="card pad0"><div class="ch"><h2>Notices</h2></div><div class="list">${v.notices.map((n) => `<div class="row"><div><div class="t">${esc(n.text)}</div><div class="s">${esc(String(n.at || "").slice(0, 16).replace("T", " "))}</div></div></div>`).join("")}</div></div>` : "";
+  return head + mode_ + kpis + `<div class="card pad0"><div class="ch"><h2>${agency ? "Jobs" : "Changes"}</h2></div><div class="list">${rows}</div></div>` + notes;
+}
+
+// Agency staff: every client, its websites and people, in one place (agency_clients). Built on the live functions
+// create_client, assign_site_client and invite_client_user; revoke_client_user is new (D91). Client names, emails and
+// website names are user input: always escaped.
+let CLIENTS = null;
+async function loadClients() { try { CLIENTS = await rpc("agency_clients", {}); } catch (e) { CLIENTS = { error: e.message }; } }
+function pClients() {
+  const head = `<div><h1>Clients</h1><p class="lead">Each client is a business you work for. Give its people a sign-in: they see only their own websites' reports and autopilot changes, and can send you requests. They never see approvals, costs or other clients.</p></div>`;
+  if (!CLIENTS || CLIENTS.error) return head + `<div class="callout">${esc(CLIENTS?.error || "Could not load clients.")}</div>`;
+  if (!CLIENTS.length) return head + '<div class="empty">You are not in an agency workspace.</div>';
+  return head + `<div id="clients-page">${CLIENTS.map((o) => {
+    const free = o.unassigned || [];
+    const opts = free.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(host(s.url))})</option>`).join("");
+    const cards = (o.clients || []).map((c) => `<div class="card"><div class="ch"><h2>${esc(c.name)}</h2>${c.openRequests ? `<span class="pill warn">${esc(String(c.openRequests))} open request${c.openRequests === 1 ? "" : "s"}</span>` : ""}</div>
+      <div class="lbl xs muted">Websites</div><div class="list">${(c.sites || []).map((s) => `<div class="row"><a class="t" href="#/s/${esc(s.id)}/overview">${esc(s.name)}</a><span class="s">${esc(host(s.url))}</span><a class="btn" href="#/s/${esc(s.id)}/changes">Changes</a><a class="btn" href="#/s/${esc(s.id)}/requests">Requests</a></div>`).join("") || '<div class="empty">No website yet.</div>'}</div>
+      ${opts ? `<form class="form" data-assign="${esc(c.id)}" style="max-width:none;margin-top:8px"><label>Add a website<select name="site">${opts}</select></label><button class="btn" type="submit">Add</button></form>` : ""}
+      <div class="lbl xs muted" style="margin-top:10px">People who can sign in</div><div class="list">${(c.members || []).map((e) => `<div class="row"><div class="t">${esc(e)}</div><span class="pill ok">Can sign in</span><button class="btn" data-revoke="${esc(c.id)}" data-email="${esc(e)}">Remove</button></div>`).join("")}${(c.invites || []).map((e) => `<div class="row"><div class="t">${esc(e)}</div><span class="pill warn">Invited</span><button class="btn" data-revoke="${esc(c.id)}" data-email="${esc(e)}">Cancel</button></div>`).join("") || ((c.members || []).length ? "" : '<div class="empty">Nobody yet.</div>')}</div>
+      <form class="form" data-invite="${esc(c.id)}" style="max-width:none;margin-top:8px"><label>Invite someone from ${esc(c.name)}<input name="email" type="email" required placeholder="name@client.com"></label><button class="btn primary" type="submit">Invite</button></form></div>`).join("");
+    return `${CLIENTS.length > 1 ? `<h2 style="margin:18px 0 6px">${esc(o.org.name)}</h2>` : ""}${cards}
+      <div class="card"><div class="ch"><h2>New client</h2></div><form class="form" data-newclient="${esc(o.org.id)}" style="max-width:none"><label>Business name<input name="name" required maxlength="120" placeholder="Client business name"></label>${opts ? `<label>First website<select name="site"><option value="">Later</option>${opts}</select></label>` : ""}<button class="btn primary" type="submit">Create client</button></form></div>
+      ${free.length ? `<div class="card pad0"><div class="ch"><h2>Websites without a client</h2></div><div class="list">${free.map((s) => `<div class="row"><a class="t" href="#/s/${esc(s.id)}/overview">${esc(s.name)}</a><span class="s">${esc(host(s.url))}</span></div>`).join("")}</div></div>` : ""}`;
+  }).join("")}</div>`;
+}
+function wireClients() {
+  const act = async (fn, args, done) => { try { await rpc(fn, args); await loadClients(); $("#page").innerHTML = pClients(); wireClients(); toast(done); } catch (e) { toast(e.message); } };
+  document.querySelectorAll("[data-invite]").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); act("invite_client_user", { p_client: f.dataset.invite, p_email: new FormData(f).get("email") }, "Invite saved. They can sign in with that email."); }));
+  document.querySelectorAll("[data-assign]").forEach((f) => (f.onsubmit = (e) => { e.preventDefault(); act("assign_site_client", { p_site: new FormData(f).get("site"), p_client: f.dataset.assign }, "Website added to the client."); }));
+  document.querySelectorAll("[data-revoke]").forEach((b) => (b.onclick = () => { if (confirm(`Remove ${b.dataset.email}'s access to this client?`)) act("revoke_client_user", { p_client: b.dataset.revoke, p_email: b.dataset.email }, "Access removed."); }));
+  document.querySelectorAll("[data-newclient]").forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault(); const d = new FormData(f);
+    try { const c = await rpc("create_client", { p_name: d.get("name"), p_org: f.dataset.newclient }); if (d.get("site")) await rpc("assign_site_client", { p_site: d.get("site"), p_client: c.id }); await loadClients(); $("#page").innerHTML = pClients(); wireClients(); toast("Client created."); } catch (err) { toast(err.message); }
+  }));
+}
+
+const PAGE_FN = { changes: pChanges, brief: pBrief, overview: pOverview, traffic: pTraffic, keywords: pKeywords, pages: pPages, locations: pLocations, plan: pPlan, report: pReport, team: pTeam, connect: pConnect, approvals: pApprovals, god: pGod, scorecard: pScorecard, requests: (s) => (mode === "agency" ? pInbox(s) : pRequests(s)) };
 async function render() {
   clearInterval(ACT_TIMER); clearInterval(PIPE_TIMER); CUR_SITE = null;
   const h = location.hash || "#/";
@@ -1969,7 +2031,7 @@ async function render() {
       $("#page").innerHTML = '<div class="empty">Loading…</div>';
       const s = await loadShared(m[2]);
       if (!s) { shell(null); $("#page").innerHTML = '<div class="callout">This link is not valid any more. Ask your SEO team for a new one.</div>'; return; }
-      let page = m[3] || "overview"; if (AGENCY_ONLY.has(page) || ACCOUNT_ONLY.has(page) || page === "requests") page = "overview"; // share links are anonymous: no requests, no pipeline
+      let page = m[3] || "overview"; if (AGENCY_ONLY.has(page) || ACCOUNT_ONLY.has(page) || page === "requests" || page === "changes") page = "overview"; // share links are anonymous: no requests, no pipeline
       if (/^#[0-9a-f]{6}$/i.test(s.brand?.color || "")) { document.documentElement.style.setProperty("--accent", s.brand.color); document.documentElement.style.setProperty("--chart", s.brand.color); }
       shell(s, page); document.title = `${s.name} · SEO dashboard`;
       $("#page").innerHTML = s.status !== "live" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
@@ -1985,10 +2047,11 @@ async function render() {
       let page = m[3] || "overview"; if (AGENCY_ONLY.has(page)) page = "overview";
       if (/^#[0-9a-f]{6}$/i.test(s.brand?.color || "")) { document.documentElement.style.setProperty("--accent", s.brand.color); document.documentElement.style.setProperty("--chart", s.brand.color); }
       if (page === "requests") await loadRequests(s);
+      if (page === "changes") await loadChanges(s);
       if (page === "report") await loadWork(s);
       if (ACCOUNT_ONLY.has(page)) { await loadPipeline(s); CUR_SITE = s; shell(s, page); refreshNotes(); document.title = `${(PAGES.find(([k]) => k === page) || [])[1]} · ${s.name}`; $("#page").innerHTML = page === "connections" ? pConnections(s) : pPipeline(s); wire(s); return startPipelineTimer(s, page); }
       shell(s, page); refreshNotes(); document.title = `${s.name} · SEO dashboard`;
-      $("#page").innerHTML = page === "requests" ? pRequests(s) : s.status !== "live" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
+      $("#page").innerHTML = page === "requests" ? pRequests(s) : page === "changes" ? pChanges(s) : s.status !== "live" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
       return wire(s);
     }
     mode = "agency";
@@ -2004,8 +2067,9 @@ async function render() {
       return wire(null);
     }
     // D62: a client account has no agency pages; the server already refuses their actions, the menu never links them.
-    if (["#/ops", "#/team", "#/add"].includes(h) && !SITES.length && CLIENT_SITES.length) { location.hash = "#/"; return; }
+    if (["#/ops", "#/team", "#/add", "#/clients"].includes(h) && !SITES.length && CLIENT_SITES.length) { location.hash = "#/"; return; }
     if (h === "#/ops") { await loadOps(); shell(null, "ops"); document.title = "Operations · SEO Autopilot"; $("#page").innerHTML = pOps(); return wire(null); }
+    if (h === "#/clients") { await loadClients(); shell(null, "clients"); document.title = "Clients · SEO Autopilot"; $("#page").innerHTML = pClients(); return wireClients(); }
     if (h === "#/team") { shell(null, "teampage"); document.title = "Team and brand · SEO Autopilot"; $("#page").innerHTML = pTeamPage(); return wire(null); }
     if (h === "#/add") { shell(null, "add"); document.title = "Connect a website · SEO Autopilot"; $("#page").innerHTML = pAdd(); return wire(null); }
     if (!m && !SITES.length && CLIENT_SITES.length) {
@@ -2021,12 +2085,13 @@ async function render() {
     if (page === "scorecard") await loadScorecard(s);
     if (page === "brief") { await loadBrief(s); if (state.justAdded === s.id) [s.google] = await Promise.all([rpc("site_google", { p_site: s.id }).catch(() => null), loadGoogleEmail()]); }
     if (page === "requests") await loadInbox(s);
+    if (page === "changes") await loadChanges(s);
     if (page === "report") await loadWork(s);
     if (page === "team") await loadWorkforce(s);
     if (ACCOUNT_ONLY.has(page)) { await loadPipeline(s); if (page === "connections") s.integrations = await rpc("site_integrations", { p_site: s.id }).catch(() => null); CUR_SITE = s; shell(s, page); document.title = `${(PAGES.find(([k]) => k === page) || [])[1]} · ${s.name}`; $("#page").innerHTML = page === "connections" ? pConnections(s) : pPipeline(s); wire(s); return startPipelineTimer(s, page); }
     if (page === "agent") { await loadAgentRuns(s, m[4] || ""); shell(s, "team"); document.title = `${agentLabel(m[4] || "agent")} · ${s.name}`; $("#page").innerHTML = pAgent(s, m[4] || ""); return wire(s); }
     shell(s, page); document.title = `${s.name} · SEO dashboard`;
-    $("#page").innerHTML = s.status !== "live" && page !== "connect" && page !== "god" && page !== "brief" && page !== "requests" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
+    $("#page").innerHTML = s.status !== "live" && page !== "connect" && page !== "god" && page !== "brief" && page !== "requests" && page !== "changes" ? pSetup(s) : (PAGE_FN[page] || pOverview)(s);
     wire(s);
     if (page === "god") startActivityTimer(s);
   } catch (e) { $("#page").innerHTML = `<div class="callout">${esc(e.message)}</div>`; }

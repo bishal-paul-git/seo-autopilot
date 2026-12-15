@@ -2,6 +2,14 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D91: topic 6 drafted; Clients page, Autopilot changes page, access functions and the scheduler tick built offline; code and documentation, no deployment)
+- **Owner:** build what is missing; one system for Erudience, partner agencies and their clients; client pages; check which Supabase account and AI/API access exist; a different portal subdomain; agents and schedules connected.
+- **Checked (read-only):** production has 2 agencies, 5 websites, 0 clients, 0 client users; `autopilot.settings` 4 rows, `autopilot.jobs` 0; Edge Functions scan v5, notify v3, ingest v2; Vault holds only the scan URL and secret. Worker secret names (no values): `seo-god` has an Anthropic key, a Google key, an internal token and the service key; `seo-autopilot-edge` has none. Workers AI models are listed on the Cloudflare account. The injected Supabase management token is refused by api.supabase.com ("Invalid access token"); the Supabase MCP for project ymwwwhdlyjnqbxxhtcew works. DNS: `search.erudience.com` has no record.
+- **Code:** `cloud/autopilot/supabase/0005_portal_access.sql` + `check-portal-local.sql`; portal `cloud/portal/app/index.html` (Clients page `#/clients`, per-site `changes` page, menu link); `cloud/autopilot/src/tick.mjs`; tests `test/portal-clients.test.mjs` (5) and 3 tick tests in `test/autopilot.test.mjs`; module map entry.
+- **Checks:** `npm test` 760/762 on the first full run: the module-map test (tick not yet listed, fixed and re-run 3/3) and the known Chromium timing flake "share links get no Requests page" (passed on re-run, 4/4). Local Postgres 16: `check-local.sql`, `check-results-local.sql`, `check-portal-local.sql`: agency sees every job with cost; client sees 2 applied changes and no cost, proposal or error text; another user is refused; after `revoke_client_user` the client is refused.
+- **Docs:** topic 6 in `docs/product/PLAN-TOPICS.md`; D91.
+- **Not done:** nothing applied, published or deployed; no AI call; no email sent.
+
 ## 2026-12-15 (D90: candidates from existing data, one site's cycle, free dry run on real stored reports; code and documentation, no deployment)
 - **Owner:** "Continue building".
 - **Code:** `src/autopilot/candidates.mjs` (low click-through pages and fixable crawler findings → evidenced candidates; crawler findings below high severity only on pages seen in Search Console); `src/autopilot/cycle.mjs` (one site's turn with the failure brake and results entries); `scripts/autopilot-candidates.mjs` (read-only dry run on a site's stored reports); exports; module map entries.

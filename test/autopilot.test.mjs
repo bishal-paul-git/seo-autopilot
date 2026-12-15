@@ -343,3 +343,47 @@ test("cycle: the failure brake pauses the site at once and stops the remaining j
   assert.equal(s.notices.at(-1).kind, "site-paused");
   assert.match(s.paused, /2 failed/);
 });
+
+// D91: the scheduler's tick connects stored reports, settings rows, runSite and notice emails.
+import { tick, fromRow } from "../cloud/autopilot/src/tick.mjs";
+
+function tickDb(sites, global = {}) {
+  const { s, store } = cycleStore();
+  const pending = [];
+  const db = { ...store, saveNotice: async (n) => { s.notices.push(n); pending.push({ id: `n${pending.length}`, ...n }); },
+    input: async () => ({ global, sites }), pendingNotices: async () => pending.filter((n) => !n.delivered_at),
+    markDelivered: async (ids) => { for (const n of pending) if (ids.includes(n.id)) n.delivered_at = "now"; } };
+  return { s, db, pending };
+}
+const reports = { audit: { issues: [{ rule: "h1-missing", severity: "medium", url: "https://example.com/a" }] } };
+const tsite = { ...site, url: "https://example.com/" };
+
+test("tick: settings rows map to settings; null means not set", () => {
+  assert.deepEqual(fromRow({ mode: "report-only", ai_budget_usd_per_day: "2.50", per_job_usd: null, disabled_jobs: [], paused: false, paused_reason: "old" }), { mode: "report-only", aiBudgetUsdPerDay: 2.5, paused: false });
+});
+
+test("tick: runs live sites from stored reports, skips off sites, honours the stop switch and maxSites", async () => {
+  const h = harness({ mode: "report-only" });
+  const mk = (id, mode) => ({ site: { ...tsite, id }, settings: { mode }, reports });
+  const { s, db } = tickDb([mk("a", "report-only"), mk("b", "off"), mk("c", "report-only")]);
+  const out = await tick({ db, run: h.deps, maxSites: 1 });
+  assert.deepEqual(out.sites.map((x) => x.skipped || x.mode), ["report-only", "off", "next tick"]);
+  assert.equal(out.sites[0].ran[0].status, "proposed");
+  assert.equal(s.jobs.length, 1);
+  const stopped = await tick({ db: tickDb([mk("a", "report-only")], { paused: true, paused_reason: "owner stop" }).db, run: h.deps });
+  assert.deepEqual([stopped.stopped, stopped.sites.length], ["owner stop", 0]);
+});
+
+test("tick: notices go by email only with a recipient and a sender, and are marked delivered after a send", async () => {
+  const h = harness({ reviewPass: false });
+  const row = { mode: "auto", failures_to_pause: 1, notify: { channel: "email", to: "owner@example.com" } };
+  const { db, pending } = tickDb([{ site: tsite, settings: row, reports }]);
+  const sent = [];
+  const out = await tick({ db, run: h.deps, send: async (m) => sent.push(m), portalUrl: "https://seo.example.com/" });
+  assert.ok(sent.length >= 1 && sent.every((m) => m.to === "owner@example.com"));
+  assert.ok(pending.every((n) => n.delivered_at));
+  assert.equal(out.emails.failed, 0);
+  const quiet = tickDb([{ site: tsite, settings: { mode: "auto", failures_to_pause: 1 }, reports }]);
+  const o2 = await tick({ db: quiet.db, run: harness({ reviewPass: false }).deps, send: async () => { throw new Error("must not send"); } });
+  assert.ok(o2.emails.skipped >= 1 && quiet.pending.every((n) => !n.delivered_at));
+});
