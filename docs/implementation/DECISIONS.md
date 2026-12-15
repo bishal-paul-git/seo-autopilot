@@ -1248,3 +1248,12 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Stop switches: global `paused` in `autopilot.settings`, per-site `edge_enabled`, `EDGE_PAUSED` on the Worker, removing the route, or setting the records to DNS only.
 - Found, not changed: `www.excelerrorfinder.com` serves the full page (200) instead of redirecting to the apex, so the site answers on two hostnames. Its canonical tags decide which one Google keeps; a redirect is a website change for the owner to approve.
 - Rollback per site: `update autopilot.settings set edge_enabled = false`; delete the route; set the records to DNS only (the origin A records work without the CDN); optionally CNAME back to `<host>.cdn.hstgr.net` and Hostinger CDN on.
+
+## D89 (2026-12-15): topic 5 drafted: results per change and a weekly email
+- Owner: "Build further". Nothing else could move without a key, money or a website change, so topic 5 (results) was drafted and its code built offline, the same way topic 4 was (D82 → D83). It is a proposal until the owner agrees; nothing is applied or sent.
+- Measurement reuses the live system's per-change scorecard (D58, `src/analysis/scorecard.mjs`) instead of a new method: 14 and 28 days before vs after, 3-day lag, rest of the site as the comparison, minimum traffic before any label. Reason: it is already tested and its limits are known; a second method would give two answers for one change.
+- Only applied changes are measured. Report-only proposals are listed, not scored, because nothing went live. An undone change is labelled "undone", not scored.
+- One weekly email per address (all sites for that address), urgent notices unchanged (D81). Reason: the owner chose email for notices; a daily results email would mostly say "too early".
+- Storage: `autopilot.results` (frozen baseline and verdicts per change) and `autopilot.reports` (one row per week and address, unique, so a retry never sends twice). Migration `0004_results.sql`, checked on local Postgres, not applied.
+- Open for the owner: day and time of the weekly email, the address, and whether a monthly summary is wanted.
+- Tradeoff: labels are directional (no randomised test); small pages will often read "too little search data". The email says so.

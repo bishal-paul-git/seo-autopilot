@@ -169,6 +169,8 @@
     "src/autopilot/catalogue.mjs": "brain",
     "src/autopilot/settings.mjs": "brain",
     "src/autopilot/notices.mjs": "brain",
+    "src/autopilot/results.mjs": "prove",
+    "src/autopilot/report.mjs": "prove",
     "src/autopilot/edge.mjs": "ship",
     "src/autopilot/dns-move.mjs": "ship",
     "scripts/dns-move-plan.mjs": "ship",

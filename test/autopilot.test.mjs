@@ -228,3 +228,56 @@ test("edge: page keys, field reading, drift and unsupported fields", () => {
   assert.equal(rewriteHtml("<p>no head</p>", [{ field: "title", before: null, after: "x" }]).html, "<p>no head</p>");
   assert.equal(toOverrides([{ url: "https://e.com/a", field: "canonical", before: "a", after: "b" }]).ok, false);
 });
+
+// D89 (topic 5, drafted): results of applied changes and the weekly report.
+import { entryFor, measure, resultLine, firstResultOn } from "../src/autopilot/results.mjs";
+import { reportPeriod, siteWeek, weeklyEmails } from "../src/autopilot/report.mjs";
+
+const D89_URL = "https://example.com/a";
+const d89Record = (o = {}) => ({ jobId: "j1", siteId: "s1", type: "titles-meta", status: "applied", startedAt: "2026-12-08T10:00:00Z", appliedAt: "2026-11-01T10:00:00Z",
+  usd: 0.21, reasons: [], why: "low CTR at position 4", changes: [{ url: D89_URL, field: "title", before: "Old", after: "New title" }], ...o });
+const d89Series = () => {
+  const series = {}, siteDaily = {};
+  for (let t = Date.parse("2026-09-20"); t <= Date.parse("2026-12-14"); t += 864e5) {
+    const d = new Date(t).toISOString().slice(0, 10), after = d >= "2026-11-04";
+    series[d] = [after ? 20 : 10, 200, 4]; siteDaily[d] = [after ? 120 : 110, 2000, 8];
+  }
+  return { series, siteDaily };
+};
+
+test("results: only applied changes are measured; a clear gain against a flat site is a win", async () => {
+  assert.equal(entryFor(d89Record({ status: "proposed" })), null);
+  const e = entryFor(d89Record());
+  assert.deepEqual([e.pages, e.changedAt, e.title], [[D89_URL], "2026-11-01", "Titles and meta descriptions"]);
+  assert.equal(firstResultOn(e), "2026-11-21");
+  assert.match(resultLine(e), /too early to tell; first result on 2026-11-21/);
+  const calls = [];
+  const [m] = await measure([e], { now: "2026-12-15T06:00:00Z", fetchSeries: async (p, from, to) => { calls.push([from, to]); return d89Series(); } });
+  assert.deepEqual(calls, [["2026-10-04", "2026-12-01"]]);
+  assert.equal(m.label, "win");
+  assert.equal(m.status, "closed");
+  assert.match(resultLine(m), /Better than the rest of the site after 28 days\. Clicks 280 → 560/);
+  const [u] = await measure([e], { now: "2026-12-15T06:00:00Z", undone: new Set(["j1"]), fetchSeries: async () => { throw new Error("not called"); } });
+  assert.equal(u.label, "undone");
+});
+
+test("report: last week's jobs, proposals in report-only, results, and one email per address", async () => {
+  assert.deepEqual(reportPeriod("2026-12-15T06:00:00Z"), { from: "2026-12-07", to: "2026-12-13" });
+  const [measured] = await measure([entryFor(d89Record())], { now: "2026-12-10T06:00:00Z", fetchSeries: async () => d89Series() });
+  const records = [d89Record({ status: "proposed", appliedAt: undefined }), d89Record({ jobId: "j2", status: "dropped", usd: 0.1 }), d89Record({ jobId: "old", startedAt: "2026-11-01T00:00:00Z" })];
+  const w = siteWeek({ site: { id: "s1", name: "Example" }, settings: { mode: "report-only" }, records, entries: [measured], period: reportPeriod("2026-12-15T06:00:00Z") });
+  assert.deepEqual([w.counts.run, w.counts.proposed, w.counts.failed, w.usd], [2, 1, 1, 0.31]);
+  assert.ok(w.lines.some((l) => l === "Would have changed (nothing was changed on the site):"));
+  assert.ok(w.lines.some((l) => /^- Titles and meta descriptions: Better than the rest/.test(l)));
+  const to = { mode: "report-only", notify: { channel: "email", to: "owner@example.com" } };
+  const mails = weeklyEmails([
+    { site: { id: "s1", name: "<Example>" }, settings: to, records, entries: [measured] },
+    { site: { id: "s2", name: "Other" }, settings: to, records: [], entries: [] },
+    { site: { id: "s3", name: "Silent" }, settings: { mode: "auto" }, records, entries: [] },
+  ], { now: "2026-12-15T06:00:00Z", portalUrl: "https://portal.example/#/x" });
+  assert.equal(mails.length, 1);
+  assert.deepEqual(mails[0].siteIds, ["s1", "s2"]);
+  assert.match(mails[0].subject, /2026-12-07 to 2026-12-13: 0 changes made, 1 result$/);
+  assert.ok(mails[0].text.includes("No jobs ran this week.") && mails[0].text.includes("https://portal.example/"));
+  assert.ok(!mails[0].html.includes("<Example>") && mails[0].html.includes("&lt;Example&gt;"));
+});

@@ -12,7 +12,7 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 | 2 | How one job runs with agents: what the agent gets, which tools, what it hands back, how it is checked | **agreed 2026-12-14** (D79) |
 | 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices by email (D81) |
 | 4 | Erudience: how changes reach erudience.com | **agreed 2026-12-15** (D83): Cloudflare in front of the site |
-| 5 | Results: how each change is measured and how you hear about it | not started |
+| 5 | Results: how each change is measured and how you hear about it | **drafted 2026-12-15** (D89): proposal and three questions below; code built and tested offline, not applied |
 | 6 | Users and agencies: what they connect, see and control | started (D85): every website connects through Cloudflare; guide on the portal's Connections page and in `docs/connect-cloudflare.md` |
 | 7 | Cost: per job, per site, who pays | not started |
 
@@ -143,3 +143,23 @@ Steps to switch it on (each one needs the owner's go). **Steps 1-3 done 2026-12-
 5. Turn on `edge_enabled` for erudience.com with the site in report-only mode first. **Done 2026-12-15 (D88)** for erudience.com, excelerrorfinder.com and audioscriptor.com (report-only, no overrides yet).
 
 Risks: all traffic to erudience.com passes through Cloudflare once the proxy is on (Hostinger then sees Cloudflare's addresses; its bot shield or rate limits could react); two CDNs in a row (Cloudflare does not cache HTML by default, so pages stay fresh); the guard script works only where JavaScript runs, which is how Google renders pages.
+
+## Topic 5: results (draft, D89; waiting for the owner's agreement)
+
+Proposal, built on what already works in the live system (the per-change scorecard, D58) so nothing new is invented:
+
+1. **What is measured.** Only changes that went live (`applied`). Each one is measured on the changed pages in Google Search Console: the 14 and 28 days before the change against the same span after it, starting 3 days later so Google has recrawled. The rest of the site over the same days is the comparison, so a seasonal drop is not blamed on the change.
+2. **Labels**, one per change: better than the rest of the site, worse, no clear difference, too early, too little search data. The 14-day label is provisional; the 28-day label is final. Small pages stay honest: fewer than 100 impressions in 28 days gives "too little search data", never a guess. These labels show direction, not proof.
+3. **Undo stays separate.** The 28-day watch (topic 3) still undoes a change that clearly loses clicks; such a change is reported as "undone" and not scored.
+4. **Report-only changes are not measured** (nothing went live). The report lists them as "would have changed", with the before and after text and the reason.
+5. **How you hear about it.** Urgent things (an undo, an error, a pause) keep coming the same day by email (D81). Everything else comes in **one weekly email** per address, covering every site that sends to it: jobs run, AI cost, what changed, what would have changed, results that came in that week with the numbers behind them, how many changes are still being measured and when the next result is due, and the running total of labels.
+6. **Where it lives.** Results are stored per change (`autopilot.results`, the frozen baseline and each verdict), so nothing depends on Search Console keeping old data. Each weekly email is logged once (`autopilot.reports`) so a week is never sent twice.
+
+Built and tested offline (not applied, not sending): `src/autopilot/results.mjs`, `src/autopilot/report.mjs`, `cloud/autopilot/supabase/0004_results.sql`; tests in `test/autopilot.test.mjs`.
+
+Questions for the owner:
+1. Weekly email on Monday morning (UK time), covering Monday to Sunday of the week before? Or another day?
+2. Same address as the urgent notices, or a different one?
+3. Do you also want a monthly summary (all sites, all labels, total AI cost), or is the weekly email enough for now?
+
+Not decided here: a results page in the portal (topic 6) and anything about cost per site or who pays (topic 7).

@@ -2,6 +2,14 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D89: topic 5 drafted; results and weekly report built offline; code and documentation, no deployment)
+- **Owner:** "Build further".
+- **Code:** `src/autopilot/results.mjs` (scorecard entry per applied change, measure with Search Console series, plain result lines, first-result date); `src/autopilot/report.mjs` (report week, one site's week, one weekly email per address with escaped HTML); exports in `src/autopilot/index.mjs`; module map entries (`prove`).
+- **Schema (not applied):** `cloud/autopilot/supabase/0004_results.sql` (`autopilot.results`, `autopilot.reports`) and `check-results-local.sql`.
+- **Checks:** `npm test` 750/750 (2 new tests in `test/autopilot.test.mjs`, with fake Search Console series). Local Postgres 16: `check-local.sql` (expected final "not allowed"), then `check-results-local.sql`: a result row written and closed as `win`; a second report for the same week and address refused by the unique key.
+- **Docs:** PLAN-TOPICS topic 5 draft with three owner questions; SYSTEM-MAP row 5; D89; STATUS.
+- **Not done:** nothing applied to Supabase, no email sent, no sender built (SMTP still unset), no Search Console call.
+
 ## 2026-12-15 (D88: excelerrorfinder.com and audioscriptor.com behind Cloudflare; edge on, report-only, for all three; deployment actions and documentation)
 - **Owner go:** "If everything running on Cloudflare now then yes turn on and yes for move for excelerrorfinder.com and audioscriptor.com as well".
 - **Deployment action, database (Supabase `ymwwwhdlyjnqbxxhtcew`):** `autopilot.settings` rows inserted for sites 7c3118dc (Erudience), 87714589 (Excel Error Finder), e36eb6c9 (AudioScriptor): `mode report-only`, `edge_enabled true`. Global row unchanged (not paused). 0 active overrides.
