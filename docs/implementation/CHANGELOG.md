@@ -2,6 +2,16 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D87: erudience.com behind Cloudflare with Hostinger's CDN off; deployment actions and documentation)
+- **Owner go:** "yes do them and try and continue".
+- **Deployment action, Cloudflare DNS (zone 59249c5d…):** `erudience.com` and `www.erudience.com` changed from CNAMEs to Hostinger's CDN into A 89.116.133.91 (origin), DNS only, TTL 60; resolved through 1.1.1.1 before the next step. Before that, the origin was fetched directly (`--resolve`): same md5 as the live page (43dbfdf4…), valid certificate.
+- **Deployment action, Hostinger:** CDN turned off for erudience.com (was on; cache already off; SSL active, lifetime). Afterwards the site answered from LiteSpeed directly: apex 200 same md5, www 301.
+- **Deployment action, Cloudflare proxy:** both records set to Proxied. Zone settings already in place: SSL strict, email obfuscation off, browser check off, Always Use HTTPS off (the origin redirects), Rocket Loader off. The route `erudience.com/*` → `seo-autopilot-edge` (fail-open) is now in the path; no site has `edge_enabled`.
+- **Checks (real, live):** 15 rounds of apex + www: 30/30 as before (200 md5 43dbfdf4…, 301 md5 5d8d79c3…), `server: cloudflare`, `cf-cache-status: DYNAMIC`; 152/152 sitemap URLs 200; http → 301 https; `/.well-known/seo-autopilot-edge` → `{"ok":true,"service":"seo-autopilot-edge","paused":false}`. MX, SPF, DKIM and DMARC records unchanged. Not checked: forms and the assistant widget in a real browser session (pages load byte-identical, so scripts are unchanged).
+- **Environment:** cloudflare-dns.com added to this cloud environment's allowed hosts (owner approved the card) for DNS checks.
+- **Docs:** D87 in DECISIONS, STATUS snapshot and production row, PLAN-TOPICS step 4, `docs/connect-cloudflare.md` (how the Hostinger CDN case was solved).
+- No code changes; no tests needed for docs only.
+
 ## 2026-12-15 (D86: portal published, two domains moved to Cloudflare DNS, erudience step 4 tried and rolled back; deployment actions and documentation)
 - **Owner go:** "continue until all done", read as: publish the portal, move excelerrorfinder.com and audioscriptor.com to Cloudflare, try erudience.com step 4 with checks and rollback.
 - **Deployment action, portal:** `cloud/portal/app/index.html` at d9ce6fd built with the live config and uploaded to seo.erudience.com; live md5 = build md5 (c4365321…). Previous live page kept as `previous-2026-12-15.html` (md5 3f43697f…). Chromium: the sign-in page loads with no page errors.

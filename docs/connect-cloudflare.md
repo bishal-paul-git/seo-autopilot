@@ -40,6 +40,9 @@ Rollback: remove the route, or set the records back to DNS only; the nameservers
 through Cloudflare's proxy (421 on `www`, 429 rate limits on the apex). Before step 4 on such a site, either turn
 Hostinger's CDN off and point the Cloudflare records at the origin server, or get Hostinger to allow Cloudflare. Also turn
 off Cloudflare's email obfuscation (it rewrites page HTML) before proxying.
+What worked for erudience.com (D87): fetch the site straight from the origin first (same page, valid certificate); change
+the records to the origin's address while still DNS only; turn Hostinger's CDN off in hPanel (Websites → the site →
+Performance → CDN); then set the records to Proxied and check every sitemap page.
 
 ## Planning a move (platform admin)
 `node scripts/dns-move-plan.mjs <domain> <current-host-records.json> [cloudflare-records.json]` lists every record to
