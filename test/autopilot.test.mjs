@@ -755,3 +755,32 @@ test("crawler cache (D97): only safe crawler requests and answers are kept; fres
   assert.equal(c.originFailed(new Response("", { status: 503 })), true);
   assert.equal(c.originFailed(new Response("", { status: 404 })), false);
 });
+
+test("weekly email (D98): crawler and Bing lines; clients see totals only; old or missing data left out", async () => {
+  const { sourceLines, weeklyEmails } = await import("../src/autopilot/report.mjs");
+  const now = "2026-12-21T09:00:00Z";
+  const siteData = {
+    crawlers: { fetchedAt: "2026-12-20T10:00:00Z", from: "2026-12-13", to: "2026-12-20", totals: { search: 399, ai: 1049, seoTools: 85 },
+      crawlers: [{ bot: "Meta AI", kind: "ai", hits: 993, "2xx": 253, "4xx": 614, "5xx": 2 }, { bot: "Ahrefs", kind: "seo-tool", hits: 73, "4xx": 40 }, { bot: "Google", kind: "search", hits: 393, "4xx": 2 }],
+      errorPaths: [{ status: 429, path: "/a", bots: ["Meta AI"] }, { status: 404, path: "/b", bots: ["Google"] }, { status: 429, path: "/c", bots: ["Meta AI"] }, { status: 429, path: "/d", bots: ["Meta AI"] }],
+      notSeen: ["Bing"] },
+    bing: { fetchedAt: "2026-12-20T10:00:00Z", from: "2026-12-01", to: "2026-12-19", totals: { clicks: 12, impressions: 3400 }, crawl: { crawledLast7Days: 50, errorsLast7Days: 1, inIndex: 120 } },
+  };
+  const agency = sourceLines(siteData, { now }).join("\n");
+  assert.match(agency, /399 fetches by search engines, 1,049 by AI assistants/);
+  assert.match(agency, /Meta AI 993 \(616 refused or errors\), Google 393 \(2 refused or errors\)\./);
+  assert.doesNotMatch(agency, /Ahrefs/);
+  assert.match(agency, /429 \/a \(Meta AI\); 404 \/b \(Google\); 429 \/c \(Meta AI\); 1 more in the portal/);
+  assert.match(agency, /Not seen in these 7 days: Bing/);
+  assert.match(agency, /Bing \(2026-12-01 to 2026-12-19\): 12 clicks from 3,400 impressions/);
+  assert.match(agency, /50 pages crawled, 1 crawl errors, 120 pages in Bing's index/);
+  const client = sourceLines(siteData, { audience: "client", now }).join("\n");
+  assert.match(client, /1,049 by AI assistants/); assert.match(client, /12 clicks/);
+  assert.doesNotMatch(client, /refused|\/a|Not seen|crawl errors/);
+  assert.deepEqual(sourceLines({ crawlers: { ...siteData.crawlers, fetchedAt: "2026-11-01T00:00:00Z" } }, { now }), []);
+  assert.deepEqual(sourceLines({ crawlers: { missing: "not on Cloudflare", fetchedAt: now } }, { now }), []);
+  assert.deepEqual(sourceLines({ bing: { error: "401", fetchedAt: now } }, { audience: "client", now }), []);
+  assert.match(sourceLines({ bing: { error: "401", fetchedAt: now } }, { now })[0], /Bing data could not be refreshed: 401/);
+  const [mail] = weeklyEmails([{ site: { id: "s", name: "Acme" }, settings: { mode: "report-only" }, to: "o@example.com", siteData }], { now });
+  assert.match(mail.text, /Search engines and AI assistants/); assert.match(mail.html, /• Most active: Meta AI 993/);
+});

@@ -125,7 +125,7 @@ export async function weeklyStep({ db, send, now = () => new Date().toISOString(
   for (const x of (await db.weeklyInput(period.from, period.to)) || []) {
     let settings;
     try { settings = resolveSettings({}, fromRow(x.settings || {})); } catch { continue; }
-    const base = { site: x.site, settings, records: x.records || [], entries: x.entries || [] };
+    const base = { site: x.site, settings, records: x.records || [], entries: x.entries || [], siteData: x.siteData || {} };
     for (const to of x.agency || []) list.push({ ...base, to, audience: "agency" });
     for (const to of x.clients || []) if (!(x.agency || []).includes(to)) list.push({ ...base, to, audience: "client" });
   }

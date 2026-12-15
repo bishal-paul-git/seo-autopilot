@@ -28,7 +28,7 @@ const inPeriod = (iso, { from, to }) => typeof iso === "string" && iso.slice(0, 
  * One site's week. records: the site's job records; entries: its scorecard entries (results.mjs).
  * Returns { siteName, mode, counts, usd, applied, proposed, undone, finished, open, lines } where lines is plain text.
  */
-export function siteWeek({ site, settings = {}, records = [], entries = [], period, audience = "agency" }) {
+export function siteWeek({ site, settings = {}, records = [], entries = [], period, audience = "agency", siteData = {}, now = null }) {
   // Client users (D93) see only what reached their website: no proposals, failures or cost.
   const client = audience === "client";
   const week = records.filter((r) => inPeriod(r.startedAt, period) && (!client || ["applied", "undone"].includes(r.status)));
@@ -57,12 +57,49 @@ export function siteWeek({ site, settings = {}, records = [], entries = [], peri
     const next = open.map(firstResultOn).sort()[0];
     L.push(`Still being measured: ${open.length} change${open.length === 1 ? "" : "s"}${next ? `; the next result is due from ${next}` : ""}.`);
   }
+  L.push(...sourceLines(siteData, { audience, now: now || `${period.to}T23:59:59Z` }));
   if (total.total) L.push(`All measured changes so far: ${total.win} better, ${total.loss} worse, ${total.flat} no clear difference, ${total.not_enough_data} too little data, ${total.too_early} too early.`);
   return { siteName: site.name || site.url, mode, counts, usd: Math.round(cost * 10000) / 10000, applied, proposed, undone, finished, open, lines: L };
 }
 
+const SOURCE_MAX_AGE_DAYS = 14; // older site data is left out rather than reported as this week's
+const num = (x) => (Number(x) || 0).toLocaleString("en-GB");
+
 /**
- * The weekly emails. sites: [{ site, settings, records, entries, to?, audience? }] with settings already resolved per site.
+ * D98: the free sources (D96) in the weekly email. siteData: { crawlers, bing } as stored by the runner. Facts only:
+ * crawler fetches by user agent over the data's own 7 days, and Bing's own clicks and impressions. Clients see totals;
+ * agency staff also see refused fetches, pages that returned errors, crawlers not seen and Bing crawl errors.
+ */
+export function sourceLines(siteData = {}, { audience = "agency", now = new Date().toISOString() } = {}) {
+  const client = audience === "client", L = [];
+  const fresh = (d) => d && !d.missing && d.fetchedAt && Date.parse(now) - Date.parse(d.fetchedAt) <= SOURCE_MAX_AGE_DAYS * 864e5;
+  const c = siteData?.crawlers, b = siteData?.bing;
+  if (fresh(c) && c.error) { if (!client) L.push(`Crawler visits could not be refreshed: ${clean(c.error, 160)}.`); }
+  else if (fresh(c) && Array.isArray(c.crawlers)) {
+    const t = c.totals || {};
+    L.push(`Search engines and AI assistants (${c.from} to ${c.to}): ${num(t.search)} fetches by search engines, ${num(t.ai)} by AI assistants.`);
+    if (!client) {
+      const top = c.crawlers.filter((x) => x.kind !== "seo-tool").slice(0, 6).map((x) => {
+        const bad = (Number(x["4xx"]) || 0) + (Number(x["5xx"]) || 0);
+        return `${clean(x.bot, 40)} ${num(x.hits)}${bad ? ` (${num(bad)} refused or errors)` : ""}`;
+      });
+      if (top.length) L.push(`- Most active: ${top.join(", ")}.`);
+      const errs = (c.errorPaths || []).slice(0, 3).map((e) => `${e.status} ${clean(e.path, 120)} (${(e.bots || []).map((n) => clean(n, 40)).join(", ")})`);
+      if (errs.length) L.push(`- Pages that answered crawlers with an error: ${errs.join("; ")}${(c.errorPaths || []).length > 3 ? `; ${c.errorPaths.length - 3} more in the portal` : ""}.`);
+      if ((c.notSeen || []).length) L.push(`- Not seen in these 7 days: ${c.notSeen.map((n) => clean(n, 40)).join(", ")}.`);
+    }
+  }
+  if (fresh(b) && b.error) { if (!client) L.push(`Bing data could not be refreshed: ${clean(b.error, 160)}.`); }
+  else if (fresh(b) && b.totals) {
+    const span = b.from && b.to ? ` (${b.from} to ${b.to})` : "";
+    L.push(`Bing${span}: ${num(b.totals.clicks)} clicks from ${num(b.totals.impressions)} impressions.`);
+    if (!client && b.crawl) L.push(`- Bing crawl, last 7 days: ${num(b.crawl.crawledLast7Days)} pages crawled, ${num(b.crawl.errorsLast7Days)} crawl errors, ${num(b.crawl.inIndex)} pages in Bing's index.`);
+  }
+  return L;
+}
+
+/**
+ * The weekly emails. sites: [{ site, settings, records, entries, siteData?, to?, audience? }] with settings already resolved per site.
  * Returns [{ to, siteIds, subject, text, html }]: one email per recipient; sites without a recipient are skipped.
  */
 export function weeklyEmails(sites = [], { now = new Date().toISOString(), portalUrl = "" } = {}) {
@@ -71,7 +108,7 @@ export function weeklyEmails(sites = [], { now = new Date().toISOString(), porta
     const to = s.to || recipient(s.settings); // s.to: a named recipient (agency staff or client user, D93)
     if (!to) continue;
     if (!byTo.has(to)) byTo.set(to, []);
-    byTo.get(to).push({ id: s.site.id, week: siteWeek({ ...s, period }) });
+    byTo.get(to).push({ id: s.site.id, week: siteWeek({ ...s, period, now }) });
   }
   const link = String(portalUrl || "").replace(/#.*$/, "");
   return [...byTo].map(([to, list]) => {

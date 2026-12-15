@@ -2,6 +2,11 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D98: free sources in the weekly email; code, migration and deployment)
+- Code: `src/autopilot/report.mjs` (`sourceLines`, `siteWeek` takes `siteData`); `cloud/autopilot/src/steps.mjs` (weekly step passes site data); `cloud/autopilot/supabase/0009_weekly_sources.sql` + `check-weekly-sources-local.sql`; test in `test/autopilot.test.mjs`.
+- Checks: `npm test` 782/782; `cloud/autopilot` 13/13; local Postgres 16 chain check-local → check-weekly-sources-local (Bing totals carried, Bing query list not, signed-in role refused; the other "must fail" lines failed as intended).
+- Deployment: migration `autopilot_0009_weekly_sources` applied; live read: 5 sites, site data present for the 3 proxied sites, `authenticated` and `anon` cannot execute. Runner `seo-autopilot-runner` PUT 10:30:28 UTC, 88,864 bytes sha256 1e54220e6bd3e716b24e9869aa5b4e8d058e3a4055bc56c98bc3f8e458a2c115, bindings and cron unchanged; temporary Hostinger file (204), bootstrap Worker and KV removed. `/health` ok, `/run` 403.
+
 ## 2026-12-15 (D97: crawler cache at the edge; code and deployment, no migration)
 - Finding (data): erudience.com robots.txt already allows Meta AI (`User-agent: *` Allow /), Cloudflare bot settings all off; the 429s Meta AI received came from the Hostinger origin (GraphQL `httpRequestsAdaptiveGroups`, originResponseStatus 429, securityAction unknown). Hostinger connector has no rate-limit or bot-protection operation (searched); Hostinger server cache and CDN are off for erudience.com (`hosting_websites_get-settings`).
 - Code: `src/autopilot/crawlcache.mjs` (new, pure); `cloud/autopilot/edge-worker/worker.mjs` (`originFor`, env `CRAWL_CACHE`, `CRAWL_CACHE_SECONDS`); `build.mjs` bundles sources.mjs and crawlcache.mjs; tests in `test/autopilot.test.mjs` (1) and `cloud/autopilot/test/edge.test.mjs` (3); `docs/architecture/modules.json`.
