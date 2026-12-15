@@ -5,7 +5,7 @@ Dated session entries; history is preserved. Product release notes are in the ro
 ## 2026-12-15 (D101: Hostinger request sent; Meta AI unblocked at the edge; code, deployment and an outward email)
 - Email (owner-approved, owner's Gmail): to support@hostinger.com, subject "Account u579290830: please stop refusing Meta's AI crawler (HTTP 429 for meta-externalagent)"; evidence only, no credentials.
 - Code: `src/autopilot/crawlcache.mjs` (`originRequest`, `FORWARD_UA`); `cloud/autopilot/edge-worker/worker.mjs` (env `ORIGIN_UA_REWRITE`); test in `cloud/autopilot/test/edge.test.mjs`.
-- Checks: `npm test` 784/784; `cloud/autopilot` 14/14; forwarded user agent probed 6/6 200 on erudience.com before deploying.
+- Checks: `npm test` 783/783; `cloud/autopilot` 14/14; forwarded user agent probed 6/6 200 on erudience.com before deploying.
 - Deployment: `seo-autopilot-edge` PUT 11:08:26 UTC, 31,002 bytes sha256 88263ee5bacb7d449d0a205ac9e499bccad9b0a2a18012cdb94e3492cb793e11, vars kept plus `ORIGIN_UA_REWRITE=on`; temporary file (204), bootstrap Worker and KV removed. Live: Meta user agent 200 on the three home pages (was 429). Rollback: `ORIGIN_UA_REWRITE=off`.
 
 ## 2026-12-15 (D100: checks only; documentation)
