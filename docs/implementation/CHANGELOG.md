@@ -2,6 +2,11 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D104: terms and privacy drafts brought up to date; documentation only)
+- `docs/pilot/TERMS-DRAFT.md` section 2 described an advice-only service; it now describes report-only proposals with Apply, auto mode only through Cloudflare, the job types from `src/autopilot/catalogue.mjs` (auto and auto-notice rows), the never list, undo and the 14-day automatic undo (D93). Responsibilities and section 6 add the stop switch, report-only and Cloudflare.
+- `docs/pilot/PRIVACY-DRAFT.md`: adds client users, crawler-visit data from Cloudflare analytics, Bing data, the change records, a paragraph on visitors of a website behind the edge (not stored; crawler copies up to 24 h), Cloudflare's roles (edge, analytics, Cloudflare Email Service), Managed Agents, Bing and IndexNow as recipients. Legal items stay bracketed for the owner and a reviewer; nothing published.
+- Checks: facts compared with `src/autopilot/catalogue.mjs`, `crawlcache.mjs` (CRAWL_KEEP_SECONDS 86400), `cloud/autopilot/supabase/0008_site_data.sql` and DECISIONS D93. No tests affected.
+
 ## 2026-12-15 (D103: setup card on Operations; code and deployment)
 - Code: runner `/health` (`cloud/autopilot/runner-worker/worker.mjs`, new exported `health()`) now adds `lastTickAt` (time only, read when the database key is set) and `Access-Control-Allow-Origin: *`; it still lists secret names, never values; `/run` and `/status` still need the token and send no CORS header. Portal (`cloud/portal/app/index.html`, `build.mjs`): new `PORTAL_RUNNER_URL` build setting and an "Autopilot setup" card on Operations for platform admins only: worker state (idle / running / not run in 2 h), each runner secret Set or Missing with what it switches on and where to add it, email and IndexNow. Agency members never call the runner.
 - Tests: new `cloud/autopilot/test/runner.test.mjs` (2); new Chromium case in `test/portal-ops.test.mjs` (admin sees the card with names only and escaped text; members neither see it nor call the runner). `npm test` 784/784; `cloud/autopilot` 16/16.
