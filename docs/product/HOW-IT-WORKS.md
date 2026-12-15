@@ -22,7 +22,7 @@ One Cloudflare Worker, `seo-autopilot-runner`, every hour at :17. Each tick:
    - mode **auto** (only for a website connected through Cloudflare): goes live at once, with the same read-back check and the watch.
 Urgent notices (an undo, an error, a pause) are emailed the same day to the website's notice address, if one is set (since D94 every website has one: the agency owner's account address, changeable in the portal).
 
-**Search engines (D94, built, not deployed):** when a change goes live or is undone, its pages are sent to IndexNow (Bing, Yandex, Seznam, Naver re-read them within days). The key file is served by the Cloudflare edge on every connected website, so nothing is added to the site. Google does not use IndexNow; it still finds changes through the sitemap and links.
+**Search engines (D94, deployed 2026-12-15):** when a change goes live or is undone, its pages are sent to IndexNow (Bing, Yandex, Seznam, Naver re-read them within days). The key file is served by the Cloudflare edge on every connected website, so nothing is added to the site. Google does not use IndexNow; it still finds changes through the sitemap and links.
 
 ## Limits and brakes (unchanged from topics 2-3)
 Per job US$0.50 / 12 minutes; jobs and changes per day; one change per page per week; a website pauses itself after repeated failures; the daily AI amount is set only by Erudience (no preset); the stop switch pauses everything.
@@ -38,9 +38,9 @@ Decided later (D93). AI spend is recorded per job and shown per website (30 days
 | `GOOGLE_KEY_JSON` (same service account as seo-god) | no results and no watch |
 Email uses Cloudflare Email Service (`notices@alerts.erudience.com`), no key. `INDEXNOW_KEY` (D94) is a public value, set as a plain variable on both the runner and the edge Worker, not a secret.
 
-## Websites (2026-12-15, D94)
+## Websites (2026-12-15, D94/D95)
 | Website | Mode | Through Cloudflare (Apply / auto possible) |
 |---|---|---|
 | Erudience, Excel Error Finder, AudioScriptor | report-only | yes |
 | Manchester Disrepair Claims | report-only (proposals only) | **not yet**: Cloudflare zone and DNS copy ready, waits for the nameserver change at Namecheap |
-| Birmingham Disrepair Claims | off (the website is paused) | no |
+| Birmingham Disrepair Claims | report-only (proposals only; resumed 2026-12-15 on the owner's word) | **not yet**: Cloudflare zone and DNS copy ready, waits for the nameserver change at Namecheap |
