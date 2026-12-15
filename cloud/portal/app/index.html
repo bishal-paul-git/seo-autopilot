@@ -1437,7 +1437,7 @@ function pConnections(s) {
   const list = p.connections || [];
   const ok = list.filter((c) => c.state === "connected").length;
   return `<div><h1>Connections</h1><p class="lead">Everything that feeds the SEO team for ${esc(host(s.url))}. ${fmt(ok)} of ${fmt(list.filter((c) => c.state !== "off").length)} connected.${p.agency ? "" : " Nothing here needs a password or a key from you."}</p></div>
-    ${setupCard(s)}<div class="conn-grid">${list.map((c) => `<div class="conn ${esc(c.state)}"><div style="display:flex;align-items:center;gap:8px"><span class="dotlive ${CONN_TONE[c.state]}"></span><b style="flex:1">${esc(c.name)}</b><span class="pill ${CONN_TONE[c.state] === "busy" ? "info" : CONN_TONE[c.state] || ""}">${esc(CONN_TEXT[c.state] || c.state)}</span></div>
+    ${setupCard(s)}${cfCard(s)}<div class="conn-grid">${list.map((c) => `<div class="conn ${esc(c.state)}"><div style="display:flex;align-items:center;gap:8px"><span class="dotlive ${CONN_TONE[c.state]}"></span><b style="flex:1">${esc(c.name)}</b><span class="pill ${CONN_TONE[c.state] === "busy" ? "info" : CONN_TONE[c.state] || ""}">${esc(CONN_TEXT[c.state] || c.state)}</span></div>
       <div class="xs">${esc(c.detail || "")}</div>${c.at ? `<div class="xs muted">Last: ${esc(ago(c.at))}</div>` : ""}
       ${["missing", "error"].includes(c.state) && how[c.key] ? `<div class="xs muted" style="border-top:1px solid var(--line);padding-top:6px">${how[c.key]}</div>` : ""}</div>`).join("")}</div>
     ${p.agency ? `<details class="adv" id="adv"><summary>Advanced: connect a GitHub run</summary><p class="xs muted" style="margin:4px 0 0">For websites whose code is in GitHub and that run SEO Autopilot's daily workflow. Not needed for read access above.</p>${setupGuide(s)}</details>` : ""}`;
@@ -1511,13 +1511,63 @@ async function loadGoogleEmail() {
 function setupCard(s) {
   const g = s.google, p = s.pipe, gh = (p?.connections || []).find((c) => c.key === "github");
   const scanned = (p?.connections || []).find((c) => c.key === "scan")?.state === "connected" || s.status === "live";
-  const gDone = !!(g?.gscProperty || g?.ga4Property), ghDone = gh?.state === "connected";
+  const gDone = !!(g?.gscProperty || g?.ga4Property), ghDone = gh?.state === "connected", edgeLive = s.edge?.live === true;
   const step = (n, cls, title, body) => `<li class="${cls}"><span class="sn">${cls === "done" ? "✓" : n}</span><div style="min-width:0;flex:1"><b>${title}</b>${body}</div></li>`;
-  return `<div class="card setup" id="setup"><div class="ch"><h2>Set up</h2><span class="pill ${gDone ? "ok" : ""}">${1 + (gDone ? 1 : 0) + (ghDone ? 1 : 0)} of 3</span></div><ol class="steps">
+  return `<div class="card setup" id="setup"><div class="ch"><h2>Set up</h2><span class="pill ${gDone ? "ok" : ""}">${1 + (gDone ? 1 : 0) + (edgeLive ? 1 : 0)} of 3</span></div><ol class="steps">
     ${step(1, "done", "Website", `<div class="xs muted">${esc(host(s.url))} · ${scanned ? "scanned" : "first scan running"}</div>`)}
     ${step(2, gDone ? "done" : "now", "Give us read access", googleStep(s, g))}
-    ${step(3, ghDone ? "done" : "", `GitHub <span class="xs muted">optional</span>`, `<div class="xs muted">${ghDone ? "The daily run reports here." : mode === "agency" ? "Only for websites whose code is in GitHub: approved changes become pull requests. See <b>Advanced</b> below." : "Your SEO team sets this up if your website's code is in GitHub."}</div>`)}
+    ${step(3, edgeLive ? "done" : "", "Changes to the website: Cloudflare", `<div class="xs muted">${edgeLive ? "The edge service is in front of this website." : `The website's address goes through Cloudflare, so the SEO team can change titles, descriptions, headings and structured data without touching its code. See <b>Connect through Cloudflare</b> below.${ghDone ? " The daily GitHub run also reports here." : ""}`}</div>`)}
   </ol></div>`;
+}
+
+// Connect through Cloudflare (D85): every website's changes reach it through the edge service (D83) in front of it. The
+// card checks two things live from the browser: whether the domain's DNS is on Cloudflare (public DNS-over-HTTPS) and
+// whether the edge service answers on the website (its health address). The steps say what to do and where; the moves
+// that change live traffic (proxy, route, switching changes on) are done by the platform admin after the checks.
+const DOH = () => window.__DOH || "https://cloudflare-dns.com/dns-query";
+async function getJson(url, ms = 5000, headers = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { headers, signal: ctl.signal }); return r.ok ? await r.json() : null; } finally { clearTimeout(t); }
+}
+async function checkEdge(s) {
+  const h = siteHost(s.url); if (!h) return;
+  s.edge = { ...(s.edge || {}), busy: true }; paintEdge(s);
+  const apex = h.split(".").length > 2 && /\.(co|org|ac|gov|net|com)\.[a-z]{2}$/.test(h) ? h.split(".").slice(-3).join(".") : h.split(".").slice(-2).join(".");
+  const [ns, health] = await Promise.all([
+    getJson(`${DOH()}?name=${encodeURIComponent(apex)}&type=NS`, 5000, { accept: "application/dns-json" }).catch(() => null),
+    getJson(`${window.__EDGE_BASE || `https://${h}`}/.well-known/seo-autopilot-edge`).catch(() => null),
+  ]);
+  const servers = ns?.Answer ? ns.Answer.filter((a) => a.type === 2).map((a) => String(a.data || "").replace(/\.$/, "").toLowerCase()) : null;
+  s.edge = { busy: false, at: Date.now(), apex, servers, onCf: servers ? servers.some((x) => x.endsWith(".ns.cloudflare.com")) : null,
+    live: health?.ok === true && health.service === "seo-autopilot-edge", paused: health?.paused === true };
+  paintEdge(s);
+}
+function edgeStatus(s) {
+  const e = s.edge || {};
+  if (e.busy && !e.at) return '<span class="pill">Checking…</span>';
+  const dns = e.onCf === true ? '<span class="pill ok">DNS on Cloudflare</span>' : e.onCf === false ? `<span class="pill warn">DNS not on Cloudflare</span> <span class="xs muted">now: ${esc((e.servers || []).join(", ") || "unknown")}</span>` : '<span class="pill">DNS could not be checked</span>';
+  const edge = e.live ? `<span class="pill ok">Edge service live${e.paused ? " (paused)" : ""}</span>` : '<span class="pill warn">Edge service not in front yet</span>';
+  return `${dns} ${edge} <button class="btn" type="button" data-cfcheck="1">Check again</button>${e.at ? ` <span class="xs muted">Checked ${esc(ago(new Date(e.at).toISOString()))}.</span>` : ""}`;
+}
+function paintEdge(s) { const el = document.getElementById("cf-status"); if (el) el.innerHTML = edgeStatus(s); }
+function cfCard(s) {
+  if (!s.edge || (!s.edge.busy && Date.now() - (s.edge.at || 0) > 300000)) setTimeout(() => checkEdge(s), 0);
+  const h = esc(siteHost(s.url)), e = s.edge || {};
+  const now = e.live ? 4 : e.onCf ? 3 : 1;
+  const li = (n, title, body) => `<li class="${n < now ? "done" : n === now ? "now" : ""}"><span class="sn">${n < now ? "✓" : n}</span><div style="min-width:0;flex:1"><b>${title}</b><div class="xs">${body}</div></div></li>`;
+  return `<div class="card setup" id="cf"><div class="ch"><h2>Connect through Cloudflare</h2><span class="pill">recommended</span></div>
+    <p class="xs" style="margin:0;padding:0 16px 8px">Cloudflare sits between visitors and ${h}. The website itself and its hosting stay as they are; the SEO team's changes (titles, descriptions, main headings, structured data) are added as pages pass through, and are undone within a minute. If someone edits the same text in the website itself, the website's own text wins. Cloudflare's Free plan is enough.</p>
+    <div id="cf-status" class="xs" style="padding:0 16px 8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${edgeStatus(s)}</div>
+    <ol class="steps">
+      ${li(1, "Add the domain to Cloudflare", `<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">dash.cloudflare.com</a> › <b>Add a domain</b> › type <b>${esc(e.apex || h)}</b> › choose the <b>Free</b> plan. Cloudflare copies the DNS records it can find. Use the account the website owner controls; for websites the agency runs itself, the agency's account.`)}
+      ${li(2, "Check every DNS record before switching", `Compare Cloudflare's list with the records at your current DNS host (for Hostinger: <a href="https://hpanel.hostinger.com/domains" target="_blank" rel="noopener">hPanel › Domains</a> › the domain › <b>DNS / Nameservers</b>). Every A, AAAA and CNAME record, and above all the email records: <b>MX</b> and the <b>TXT</b> records for SPF, DKIM and DMARC. A missing email record stops email. Set every record to <b>DNS only</b> (grey cloud) for now, so nothing changes yet.`)}
+      ${li(3, "Change the nameservers", `${e.onCf ? "Done: the domain uses Cloudflare's nameservers." : `At the company where the domain is registered (Hostinger: hPanel › Domains › the domain › <b>DNS / Nameservers › Change nameservers</b>) enter the two nameservers Cloudflare shows. Cloudflare emails you when the domain is <b>Active</b>: usually within an hour, at most a day. The website keeps working during the switch.`} Then in Cloudflare: <b>SSL/TLS › Overview › Full (strict)</b>. The host needs a valid certificate; Hostinger gives one free.`)}
+      ${li(4, "The SEO team switches it on", `${e.live ? "Done: the edge service answers on this website." : "Tell your SEO team the domain is active. They turn the proxy on for the website (orange cloud) and add the edge service, check that pages, forms and the sitemap still load, and then switch changes on, first in report-only mode."} Undo at any time: remove the edge service, or set the records back to <b>DNS only</b>.`)}
+    </ol>
+    <details class="adv"><summary>Other ways</summary><ul class="xs" style="margin:6px 0 0;padding-left:18px">
+      <li><b>Your own Cloudflare account with a limited key.</b> Coming: you create a Cloudflare API token limited to this domain, and the edge service is installed in your own account. Until then, the steps above in your account plus your SEO team's help.</li>
+      <li><b>GitHub pull requests.</b> For websites whose code is in GitHub: approved changes become pull requests a person merges. ${mode === "agency" ? "See <b>Advanced</b> below." : "Your SEO team sets it up."}</li>
+      <li><b>Advice only.</b> When neither is possible, the team still reports what to change and why; a person makes the change.</li></ul></details></div>`;
 }
 function googleStep(s, g) {
   if (!g) return '<div class="xs muted">Not available yet.</div>';
@@ -1557,6 +1607,7 @@ async function refreshGoogle(s) {
   s.google = await rpc("site_google", { p_site: s.id }).catch(() => s.google);
   if (/\/connections$/.test(location.hash)) $("#page").innerHTML = pConnections(s); else render();
 }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-cfcheck]") && CUR_SITE) checkEdge(CUR_SITE); });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-gact]"); if (!b) return;
   const s = [...SITES, ...CLIENT_SITES].find((x) => x.id === b.dataset.site); if (!s) return;

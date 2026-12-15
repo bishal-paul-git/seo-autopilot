@@ -34,8 +34,17 @@ export async function overridesFor(key, env, { fetchImpl = fetch, cache = null }
   } finally { clearTimeout(t); }
 }
 
+// The portal's Connections page asks this address to see whether the edge service is in front of a website. It says
+// only that the service is there and whether it is paused; nothing about the site's changes.
+export const HEALTH_PATH = "/.well-known/seo-autopilot-edge";
+
 export async function handle(request, env, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch;
+  if (new URL(request.url).pathname === HEALTH_PATH) {
+    return new Response(JSON.stringify({ ok: true, service: "seo-autopilot-edge", paused: env.EDGE_PAUSED === "true" }), {
+      headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" },
+    });
+  }
   const origin = await fetchImpl(request);
   try {
     if (env.EDGE_PAUSED === "true" || request.method !== "GET") return origin;

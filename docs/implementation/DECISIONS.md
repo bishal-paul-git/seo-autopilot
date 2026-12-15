@@ -1218,3 +1218,10 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Change from the plan: step 2 said "expose the `autopilot` schema to the Data API". The Supabase Management API refused this session's token, and exposing the schema is not needed. Instead `0003` adds `public.autopilot_edge_active/insert/remove/restore`, security definer with an empty search path, callable by the service role only; the applier's store calls them. Tradeoff: four more functions to keep in step with the table; gain: the schema stays invisible to anon and signed-in users.
 - Not done (each needs a new go): step 4 (proxy erudience.com and add the route), step 5 (`edge_enabled` for erudience.com).
 
+## D85 (2026-12-15): every website connects through Cloudflare; connection guide in the portal
+- Owner: "I want all in Cloudflare and connection options into the seo.erudience.com system ... and what to do and where guides".
+- The portal's Connections page gets a **Connect through Cloudflare** card (`cloud/portal/app/index.html`, `cfCard`): what it does, four steps with where to click (Cloudflare dashboard, the registrar's nameserver page, SSL "Full (strict)"), the email-record warning, other ways (own Cloudflare account with a limited token: planned; GitHub pull requests; advice only). Step 3 of Set up is now "Changes to the website: Cloudflare" instead of the optional GitHub step (GitHub stays under Advanced).
+- Live checks from the viewer's browser: the domain's nameservers through public DNS over HTTPS, and the edge service's new health address `/.well-known/seo-autopilot-edge` (returns only `{ok, service, paused}`). Why the browser: no Worker change or new secret is needed, and both answers are public. Tradeoff: a viewer's network that blocks cloudflare-dns.com shows "could not be checked".
+- Moves that change live traffic (proxy, route, `edge_enabled`) stay with the platform admin and the owner's go. A customer's own Cloudflare account (limited token) is written as planned, not built.
+- Written guide: `docs/connect-cloudflare.md`.
+

@@ -13,7 +13,7 @@ Separate track (D75): the live system keeps running untouched (fixes only). Ever
 | 3 | Safety without approvals: automatic gates, limits per day, risk levels, live checks, automatic undo, stop switch | **agreed 2026-12-14** (D80): daily AI amount is a setting with no preset; notices by email (D81) |
 | 4 | Erudience: how changes reach erudience.com | **agreed 2026-12-15** (D83): Cloudflare in front of the site |
 | 5 | Results: how each change is measured and how you hear about it | not started |
-| 6 | Users and agencies: what they connect, see and control | not started |
+| 6 | Users and agencies: what they connect, see and control | started (D85): every website connects through Cloudflare; guide on the portal's Connections page and in `docs/connect-cloudflare.md` |
 | 7 | Cost: per job, per site, who pays | not started |
 
 ## Topic 1: the work

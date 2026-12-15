@@ -2,6 +2,13 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D85 connect every website through Cloudflare: portal guide; code change; edge Worker redeployed)
+- **Code:** portal `cloud/portal/app/index.html`: Connect through Cloudflare card with live nameserver and edge checks, Set up step 3 now Cloudflare. Edge Worker `cloud/autopilot/edge-worker/worker.mjs`: health address `/.well-known/seo-autopilot-edge`. Tests: `test/portal-cloudflare.test.mjs` (Chromium: not on Cloudflare → nameservers moved → edge live, Set up 3 of 3), one Worker test.
+- **Documentation:** `docs/connect-cloudflare.md`; D85.
+- **Deployment action:** Worker `seo-autopilot-edge` updated 2026-12-15 01:22 UTC (etag 3da4f343…, bundle sha256 86d56760…), still no route. **Portal not published.**
+- **Read-only facts gathered:** Cloudflare account has one zone (erudience.com). excelerrorfinder.com and audioscriptor.com are registered at Hostinger with Hostinger nameservers. The two .co.uk domains are not in the Hostinger account; their registrar is unknown here.
+- **Checks:** `npm test` 745/745; `cd cloud/autopilot && npm test` 9/9.
+
 ## 2026-12-15 (D84 edge route steps 1-3: deployment actions and a small code change)
 - **Deployment actions (owner go: "do steps 1 to 3, stop before the proxy"):** Cloudflare zone erudience.com SSL mode "full" → "strict" (0 of 35 DNS records proxied, so no live traffic changed). Supabase `ymwwwhdlyjnqbxxhtcew`: migrations `autopilot_0001_schema`, `autopilot_0002_edge_overrides`, `autopilot_0003_edge_writer_functions` applied. Cloudflare Worker `seo-autopilot-edge` uploaded 2026-12-15 01:02 UTC (etag 5288f6d5…, bundle sha256 3c55b680…), plain-text vars `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (public key), `EDGE_PAUSED=false`; no route, workers.dev off.
 - **Code:** `cloud/autopilot/supabase/0003_edge_writer_functions.sql` (service-role-only write functions, so the `autopilot` schema stays off the Data API); `cloud/autopilot/src/edge-applier.mjs` store calls them; `cloud/autopilot/edge-worker/build.mjs` bundles the Worker with `src/autopilot/edge.mjs` into `dist/worker.js` (ignored by git); Worker header comment.

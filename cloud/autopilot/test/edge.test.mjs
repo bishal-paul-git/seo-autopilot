@@ -70,3 +70,11 @@ test("edge applier: replaces an earlier override and undo brings it back", async
   await assert.rejects(second.apply(site, [{ url: "https://example.com/a", field: "canonical", before: "x", after: "y" }]), /cannot be changed at the edge/);
   await assert.rejects(second.apply({ id: "s", edgeEnabled: false }, []), /not switched on/);
 });
+
+test("edge worker: the health address answers without touching the origin, for the portal's check", async () => {
+  let called = false;
+  const r = await handle(new Request("https://example.com/.well-known/seo-autopilot-edge"), { ...env, EDGE_PAUSED: "true" }, { fetchImpl: async () => { called = true; return new Response("x"); } });
+  assert.equal(called, false);
+  assert.equal(r.headers.get("access-control-allow-origin"), "*");
+  assert.deepEqual(await r.json(), { ok: true, service: "seo-autopilot-edge", paused: true });
+});
