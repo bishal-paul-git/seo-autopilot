@@ -1332,3 +1332,7 @@ Message for Hostinger (hPanel → Help): "Hello, on hosting account u579290830 y
 
 ## D101 (2026-12-15): owner chose both: ask Hostinger, and forward Meta's requests at the edge now
 The owner approved emailing Hostinger from their Gmail and switching on the edge workaround. The edge states who it is in the forwarded user agent (`SEO-Autopilot-Edge/1.0; on behalf of meta-externalagent`) rather than posing as a browser; it applies only to Meta's two AI agents and to GET/HEAD. Risk accepted by the owner: it works around a limit Hostinger set. Plan: switch it off (`ORIGIN_UA_REWRITE=off`) if Hostinger lifts the limit or objects.
+
+## D102 (2026-12-15): keep the Meta forwarding permanently; match Meta's browser-style agent
+Hostinger says its automated-traffic limiter cannot be raised per site or plan, so `ORIGIN_UA_REWRITE=on` is the lasting fix while the sites stay on Hostinger. Meta also crawls with a browser-style agent that contains `meta-externalagent/1.1`; D101 only matched agents starting with it, so those requests still got 429. The match is now anywhere in the agent, still GET/HEAD only and only Meta's two AI agents. Tradeoff unchanged from D101: the edge presents a stated edge agent to the owner's own host for Meta's requests. Alternative if the owner prefers: move the sites to a host without this limiter.
+

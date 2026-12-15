@@ -2,6 +2,14 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D102: Meta's browser-style crawler unblocked too; Hostinger's reply; code and deployment)
+- Finding: after D101, Cloudflare analytics (erudience.com, 11:09-11:20 UTC) still showed 7 origin 429s, all from Meta's browser-style agent ("Mozilla/5.0 ... (compatible; meta-externalagent/1.1 ...)"), which the D101 match (agent starting with `meta-externalagent/`) missed. This also explains most of the "browser" 429s noted in D100.
+- Hostinger reply (AI agent, 11:07 UTC): no account restriction; their server-level rate limiter for automated traffic "from networks such as Meta" sits below .htaccess and "cannot be disabled or raised for an individual website or hosting plan". So the edge forwarding stays on.
+- Code: `src/autopilot/crawlcache.mjs` matches `meta-external(agent|fetcher)/` anywhere in the agent; test extended in `cloud/autopilot/test/edge.test.mjs` (browser-style Meta agent rewritten, a plain browser not).
+- Checks: `npm test` 783/783; `cloud/autopilot` 14/14.
+- Deployment: `seo-autopilot-edge` PUT 11:21:19 UTC, 31,235 bytes sha256 f62c1fd4dafcb176e8f7d411509f06893cfcfb7035911a101377b52dfedc3d2c, vars unchanged (secrets kept); staged through a temporary Hostinger file, bootstrap Worker and KV, all removed (204s). Live: browser-style Meta agent 200 three times each on erudience.com /services/support-automation and /contact, excelerrorfinder.com and audioscriptor.com home; plain Meta agent and browser 200; IndexNow key file 200. Rollback: redeploy D101 bundle or set `ORIGIN_UA_REWRITE=off`.
+- Tried and not possible from this session: Crawler Hints (Cloudflare API answers 405 "method not allowed for this authentication scheme": dashboard only); creating the Cloudflare analytics token (403, no token permission); Supabase management API (token invalid), so the auth redirect and leaked-password setting stay owner steps.
+
 ## 2026-12-15 (D101: Hostinger request sent; Meta AI unblocked at the edge; code, deployment and an outward email)
 - Email (owner-approved, owner's Gmail): to support@hostinger.com, subject "Account u579290830: please stop refusing Meta's AI crawler (HTTP 429 for meta-externalagent)"; evidence only, no credentials.
 - Code: `src/autopilot/crawlcache.mjs` (`originRequest`, `FORWARD_UA`); `cloud/autopilot/edge-worker/worker.mjs` (env `ORIGIN_UA_REWRITE`); test in `cloud/autopilot/test/edge.test.mjs`.

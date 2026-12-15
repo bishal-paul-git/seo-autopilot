@@ -151,11 +151,17 @@ test("edge worker (D101): Meta's AI crawler reaches the origin under the edge us
   rows = [];
   const seen = [];
   const fetchImpl = async (req) => { if (String(req.url || req).includes("/rest/v1/rpc/")) return rpc(req); const ua = req.headers.get("user-agent"); seen.push(ua);
-    return /^meta-externalagent\//.test(ua) ? new Response("no", { status: 429 }) : new Response(PAGE, { headers: { "content-type": "text/html" } }); };
+    return /meta-externalagent\//.test(ua) ? new Response("no", { status: 429 }) : new Response(PAGE, { headers: { "content-type": "text/html" } }); };
   let r = await handle(new Request("https://example.com/m", { headers: META }), env, { fetchImpl });
   assert.equal(r.status, 429);
   r = await handle(new Request("https://example.com/m", { headers: META }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
   assert.equal(r.status, 200); assert.match(seen.at(-1), /SEO-Autopilot-Edge\/1\.0; on behalf of meta-externalagent/);
+  // D102: Meta's browser-style agent is rewritten too; a plain browser is not
+  const BROWSER_META = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))";
+  r = await handle(new Request("https://example.com/m2", { headers: { "user-agent": BROWSER_META } }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
+  assert.equal(r.status, 200); assert.match(seen.at(-1), /SEO-Autopilot-Edge/);
+  await handle(new Request("https://example.com/m3", { headers: { "user-agent": "Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36" } }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
+  assert.equal(seen.at(-1), "Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36");
   // other crawlers and people keep their own user agent
   await handle(new Request("https://example.com/m", { headers: { "user-agent": "Googlebot/2.1" } }), { ...env, ORIGIN_UA_REWRITE: "on" }, { fetchImpl });
   assert.equal(seen.at(-1), "Googlebot/2.1");

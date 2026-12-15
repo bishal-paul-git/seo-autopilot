@@ -80,7 +80,9 @@ export const originFailed = (response) => !response || response.status === 429 |
 // whatever the load. With ORIGIN_UA_REWRITE="on", the edge asks the owner's own origin for Meta's pages under a stated
 // edge user agent that still names Meta, then hands the page to Meta unchanged. Only GET/HEAD, only Meta's AI agents.
 export const FORWARD_UA = "Mozilla/5.0 (compatible; SEO-Autopilot-Edge/1.0; on behalf of meta-externalagent)";
-const REWRITE_UA = /^meta-external(agent|fetcher)\//i;
+// D102: Meta also crawls with a browser-style agent ("Mozilla/5.0 ... (compatible; meta-externalagent/1.1 ...)"), which
+// still got 429 after D101, so the name is matched anywhere in the agent. FORWARD_UA has no "/" after the name.
+const REWRITE_UA = /meta-external(agent|fetcher)\//i;
 
 /** The request to send to the origin: the same request, or a copy with FORWARD_UA for Meta's crawler when switched on. */
 export function originRequest(request, env = {}) {
