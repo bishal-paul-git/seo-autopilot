@@ -2,6 +2,12 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-15 (D85 continued: DNS move planner, Cloudflare state on the portfolio; code change, not deployed)
+- **Code:** `src/autopilot/dns-move.mjs` (pure: current host's records → DNS-only Cloudflare records; email records listed separately; ALIAS → CNAME; ready only when every record is present and none proxied) and `scripts/dns-move-plan.mjs` (no network; reads exported record lists). Portal: each portfolio row shows the website's Cloudflare state (not on Cloudflare / DNS moved / edge live) from the same browser checks, linking to Connections; reserved test names are not looked up. Tests: `test/dns-move.test.mjs` (2), one more portfolio test in `test/portal-cloudflare.test.mjs`.
+- **Read-only:** Hostinger DNS for excelerrorfinder.com (12 record sets) and audioscriptor.com (19) read and run through the planner locally; output kept out of the repository. Both point the apex at Hostinger's CDN through ALIAS, have Hostinger mail (MX, SPF, DKIM, DMARC), and AudioScriptor also has Amazon SES and Resend records on `mail`, `send` and `resend._domainkey`.
+- **Checks:** `npm test` 748/748 on 6 of 8 full runs; 2 runs each had one different Chromium portal test time out (`share links … Requests page`, `SEO God console …`), both pass alone; the base commit passed 3 of 3 runs, so the extra browser test file may add load. `cd cloud/autopilot && npm test` 9/9.
+- **Deployment:** none.
+
 ## 2026-12-15 (D85 connect every website through Cloudflare: portal guide; code change; edge Worker redeployed)
 - **Code:** portal `cloud/portal/app/index.html`: Connect through Cloudflare card with live nameserver and edge checks, Set up step 3 now Cloudflare. Edge Worker `cloud/autopilot/edge-worker/worker.mjs`: health address `/.well-known/seo-autopilot-edge`. Tests: `test/portal-cloudflare.test.mjs` (Chromium: not on Cloudflare → nameservers moved → edge live, Set up 3 of 3), one Worker test.
 - **Documentation:** `docs/connect-cloudflare.md`; D85.

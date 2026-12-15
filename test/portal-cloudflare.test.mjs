@@ -35,6 +35,7 @@ async function harness(t, state) {
     if (fn === "my_sites") return send(200, [{ site: SITE, data: {}, decisions: [] }]);
     if (fn === "my_org") return send(200, { id: "org-a", name: "Agency A", role: "owner" });
     if (fn === "site_pipeline") return send(200, PIPE);
+    if (fn === "portfolio") return send(200, { sites: [{ site: SITE.id, name: "Plumber", url: SITE.url, agency: "Agency A", status: "live", attention: 0, reasons: [], clicks28: 10, stale: [], scorecard: {} }] });
     if (fn === "site_google") return send(200, { role: "agency", canManage: true, gscProperty: "sc-domain:plumber.co.uk", ga4Property: null, choices: { sites: [], ga4: [], checkedAt: null }, status: "connected" });
     send(200, []);
   });
@@ -47,7 +48,7 @@ async function harness(t, state) {
   await page.addInitScript((b) => { window.__PIPE_MS = 400; window.__DOH = `${b}/dns-query`; window.__EDGE_BASE = b; }, base);
   await page.goto(`${base}/#/login`); await page.fill("input[name=email]", "a@x.test"); await page.fill("input[name=password]", "correct-horse-battery");
   await page.click("button[type=submit]"); await page.waitForSelector("#rail nav");
-  await page.goto(`${base}/#/s/${SITE.id}/connections`); await page.waitForSelector("#cf");
+  if (!state.stayHome) { await page.goto(`${base}/#/s/${SITE.id}/connections`); await page.waitForSelector("#cf"); }
   return { page, seen, errors };
 }
 
@@ -76,5 +77,13 @@ test("cloudflare card: not on Cloudflare yet, then nameservers moved, then the e
   // A refresh of the page (the pipeline timer re-renders Connections) keeps the result and marks the steps done.
   await page.waitForFunction(() => /Set up\s*3 of 3/.test(document.querySelector("#setup")?.textContent || ""), null, { timeout: 5000 });
   assert.equal(await page.locator("#cf .steps li.done").count(), 3);
+  assert.deepEqual(errors, []);
+});
+
+test("portfolio: each website shows its Cloudflare state, linking to Connections until the edge is live", { skip: !playwright && "Playwright not installed" }, async (t) => {
+  const state = { ns: ["ns1.dns-parking.com"], edge: false, stayHome: true };
+  const { page, errors } = await harness(t, state);
+  await page.waitForFunction(() => /Not on Cloudflare yet/.test(document.querySelector("[data-pfedge]")?.textContent || ""));
+  assert.ok(await page.locator(`[data-pfedge] a[href="#/s/${SITE.id}/connections"]`).count());
   assert.deepEqual(errors, []);
 });

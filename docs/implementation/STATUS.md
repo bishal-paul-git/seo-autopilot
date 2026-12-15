@@ -32,6 +32,7 @@ Cloudflare Worker `seo-god` (`cloud/worker/`) runs every 15 min: plans each due 
 ## 3. Recent sessions (newest first)
 | Change | Kind | State |
 |---|---|---|
+| D85 (cont.): DNS move planner (`src/autopilot/dns-move.mjs`, `scripts/dns-move-plan.mjs`); Cloudflare state per website on the portfolio | code | **built and tested** (748/748; 2 of 8 full runs had one Chromium timing failure, see CHANGELOG); not published |
 | D85: Connect through Cloudflare card on the portal (guide + live nameserver and edge checks), edge health address; `docs/connect-cloudflare.md` | code + docs; Worker redeployed (no route) | **built and tested** (745/745 + 9/9); **portal not published** |
 | D84: edge steps 1-3 (SSL strict, schema 0001-0003 applied, Worker deployed with no route); `0003` service-role write functions instead of exposing the schema; Worker bundle script | deployment + code (`0003_edge_writer_functions.sql`, `edge-applier.mjs`, `edge-worker/build.mjs`) | **deployed, inert** (no route, proxy off); 744/744 + 8/8 |
 | D83: Cloudflare edge write route (Worker rewrite with drift rule and guard script, overrides table and read function, applier with replace/undo; runner stops at proposed for unsupported fields) | code (`src/autopilot/edge.mjs`, `cloud/autopilot/edge-worker/`, `cloud/autopilot/src/edge-applier.mjs`, `supabase/0002_edge_overrides.sql`, tests) | **built and tested offline** (744/744 + 8/8; SQL on local Postgres; guard in Chromium); **not deployed, proxy off** |

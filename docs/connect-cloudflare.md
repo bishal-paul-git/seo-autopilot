@@ -36,6 +36,12 @@ sends it. Cloudflare's Free plan is enough.
 
 Rollback: remove the route, or set the records back to DNS only; the nameservers can go back to the old host.
 
+## Planning a move (platform admin)
+`node scripts/dns-move-plan.mjs <domain> <current-host-records.json> [cloudflare-records.json]` lists every record to
+create in Cloudflare (DNS only), the email records on their own with present/missing, and notes (ALIAS becomes a CNAME,
+Hostinger CDN behind Cloudflare). It exits 0 only when Cloudflare has every record and none is proxied: that is the
+moment the nameservers can change. No network; the record lists come from the hosts' APIs or dashboards.
+
 ## What the portal checks
 - Nameservers, through public DNS over HTTPS (cloudflare-dns.com) from the viewer's browser.
 - The edge service's health address on the website (`/.well-known/seo-autopilot-edge`, JSON, no site data).

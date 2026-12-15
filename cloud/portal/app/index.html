@@ -1300,7 +1300,7 @@ function pPortfolio() {
   const rows = PORTFOLIO.sites || [], live = rows.filter((r) => r.status !== "paused");
   const need = live.filter((r) => r.attention > 0).length, sum = (k) => rows.reduce((a, r) => a + Number(r[k] || 0), 0);
   const agencies = new Set(rows.map((r) => r.agency)).size > 1;
-  const name = (r) => `<a href="#/s/${esc(r.site)}/overview"><b>${esc(r.name)}</b></a><div class="xs muted">${esc(host(r.url))}${agencies ? ` · ${esc(r.agency)}` : ""}</div>${pfGoogle(r)}`;
+  const name = (r) => `<a href="#/s/${esc(r.site)}/overview"><b>${esc(r.name)}</b></a><div class="xs muted">${esc(host(r.url))}${agencies ? ` · ${esc(r.agency)}` : ""}</div>${pfGoogle(r)}${pfEdge(r)}`;
   const why = (r) => (r.status === "paused" ? '<div class="pf-why">Paused: the SEO team does no work here.</div>' : r.reasons?.length ? `<div class="pf-why">${esc(r.reasons.join(" · "))}</div>` : '<div class="pf-why">Nothing needs you.</div>');
   const status = (r) => { const [c, t] = PF_STATUS[r.status] || ["", r.status || "Unknown"]; return `<span class="pill ${c}"><i></i>${esc(t)}</span>`; };
   const head = `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h1>Portfolio</h1><p class="lead">Every website on one page. The ones that need you are at the top: stopped work, alerts, stale data, falling clicks, changes that lost traffic, decisions waiting, pages not in Google.</p></div><a class="btn primary" href="#/add">${I.plus}Connect a website</a></div>`;
@@ -1531,6 +1531,8 @@ async function getJson(url, ms = 5000, headers = {}) {
 }
 async function checkEdge(s) {
   const h = siteHost(s.url); if (!h) return;
+  // Reserved names (RFC 2606/6761) never resolve on the internet: nothing to ask.
+  if (/\.(test|example|invalid|localhost)$/.test(h) && !window.__EDGE_BASE) { s.edge = { busy: false, at: Date.now(), apex: h, servers: null, onCf: null, live: false }; return paintEdge(s); }
   s.edge = { ...(s.edge || {}), busy: true }; paintEdge(s);
   const apex = h.split(".").length > 2 && /\.(co|org|ac|gov|net|com)\.[a-z]{2}$/.test(h) ? h.split(".").slice(-3).join(".") : h.split(".").slice(-2).join(".");
   const [ns, health] = await Promise.all([
@@ -1549,7 +1551,24 @@ function edgeStatus(s) {
   const edge = e.live ? `<span class="pill ok">Edge service live${e.paused ? " (paused)" : ""}</span>` : '<span class="pill warn">Edge service not in front yet</span>';
   return `${dns} ${edge} <button class="btn" type="button" data-cfcheck="1">Check again</button>${e.at ? ` <span class="xs muted">Checked ${esc(ago(new Date(e.at).toISOString()))}.</span>` : ""}`;
 }
-function paintEdge(s) { const el = document.getElementById("cf-status"); if (el) el.innerHTML = edgeStatus(s); }
+function paintEdge(s) {
+  const el = document.getElementById("cf-status"); if (el && CUR_SITE && CUR_SITE.id === s.id) el.innerHTML = edgeStatus(s);
+  for (const x of document.querySelectorAll(`[data-pfedge="${CSS.escape(String(s.id))}"]`)) x.innerHTML = pfEdgePill(s);
+}
+// The portfolio shows each website's Cloudflare state with the same two checks, cached per website for 5 minutes.
+const PF_EDGE = {};
+function pfEdgePill(e) {
+  const x = e.edge || {}, to = `href="#/s/${esc(e.id)}/connections"`;
+  if (!x.at) return '<span class="xs muted">Cloudflare: checking…</span>';
+  if (x.live) return `<span class="pill ok">Cloudflare: edge live${x.paused ? " (paused)" : ""}</span>`;
+  if (x.onCf) return `<a class="pill info" ${to}>Cloudflare: DNS moved, edge not on yet</a>`;
+  return x.onCf === false ? `<a class="pill warn" ${to}>Not on Cloudflare yet</a>` : '<span class="xs muted">Cloudflare: not checked</span>';
+}
+function pfEdge(r) {
+  const e = PF_EDGE[r.site] || (PF_EDGE[r.site] = { id: r.site, url: r.url });
+  if (!e.edge || (!e.edge.busy && Date.now() - (e.edge.at || 0) > 300000)) setTimeout(() => checkEdge(e), 0);
+  return `<div class="xs pf-g" data-pfedge="${esc(r.site)}">${pfEdgePill(e)}</div>`;
+}
 function cfCard(s) {
   if (!s.edge || (!s.edge.busy && Date.now() - (s.edge.at || 0) > 300000)) setTimeout(() => checkEdge(s), 0);
   const h = esc(siteHost(s.url)), e = s.edge || {};
