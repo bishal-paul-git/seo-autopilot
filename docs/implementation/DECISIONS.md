@@ -1225,3 +1225,9 @@ Tradeoff: Managed Agents is beta and bills runtime on top of tokens (rate to be 
 - Moves that change live traffic (proxy, route, `edge_enabled`) stay with the platform admin and the owner's go. A customer's own Cloudflare account (limited token) is written as planned, not built.
 - Written guide: `docs/connect-cloudflare.md`.
 
+## D86 (2026-12-15): two domains on Cloudflare DNS; the proxy waits on Hostinger's CDN
+- Owner: "continue until all done". Done: portal published; excelerrorfinder.com and audioscriptor.com moved to Cloudflare nameservers with every record DNS only (no traffic change); erudience.com step 4 tried.
+- Step 4 failed its checks and was rolled back: with the proxy on, Hostinger's CDN answered 421 on www and rate-limited the apex (429). Cloudflare in front of Hostinger's CDN does not work as set up today.
+- Options for the owner: (a) turn Hostinger's CDN off for the site and point the Cloudflare records at the origin server (Cloudflare then does the caching; Hostinger's own optimisations are lost); (b) ask Hostinger support to allow Cloudflare's addresses through their CDN; (c) leave the sites DNS only and use the advice route until (a) or (b). Recommended: try (a) on erudience.com alone, with the same checks and rollback.
+- The `erudience.com/*` route is kept with fail-open on because it does nothing while the record is DNS only and saves a step later. Tradeoff: one more thing to remember on rollback.
+

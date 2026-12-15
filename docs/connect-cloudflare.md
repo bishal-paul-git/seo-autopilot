@@ -36,6 +36,11 @@ sends it. Cloudflare's Free plan is enough.
 
 Rollback: remove the route, or set the records back to DNS only; the nameservers can go back to the old host.
 
+**Sites behind Hostinger's CDN (`server: hcdn`):** found 2026-12-15 (D86) that Hostinger's CDN refuses traffic coming
+through Cloudflare's proxy (421 on `www`, 429 rate limits on the apex). Before step 4 on such a site, either turn
+Hostinger's CDN off and point the Cloudflare records at the origin server, or get Hostinger to allow Cloudflare. Also turn
+off Cloudflare's email obfuscation (it rewrites page HTML) before proxying.
+
 ## Planning a move (platform admin)
 `node scripts/dns-move-plan.mjs <domain> <current-host-records.json> [cloudflare-records.json]` lists every record to
 create in Cloudflare (DNS only), the email records on their own with present/missing, and notes (ALIAS becomes a CNAME,
