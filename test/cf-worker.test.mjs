@@ -178,3 +178,16 @@ test("build bundles every agent definition and the vertical packs", async () => 
   assert.match(PROMPTS["seo-reporter"], /# SEO reporter/);
   assert.ok(globalThis.SEO_AUTOPILOT_PACKS && Object.keys(globalThis.SEO_AUTOPILOT_PACKS).length > 0);
 });
+
+test("#107: site budgets fail closed — empty uses the platform default, unreadable means $0, and the default is $0", () => {
+  assert.equal(app.siteBudget(null, 0), 0);
+  assert.equal(app.siteBudget("", 0.5), 0.5, "no budget of its own: the platform default");
+  assert.equal(app.siteBudget("1.25", 0), 1.25);
+  assert.equal(app.siteBudget(0, 2), 0, "an explicit $0 is kept");
+  assert.equal(app.siteBudget("abc", 2), 0, "nonsense: $0, never the default");
+  assert.equal(app.siteBudget(-1, 2), 0);
+  assert.equal(app.siteBudget(500, 0), 100, "capped like set_site_budget");
+  const toml = readFileSync(W("wrangler.toml"), "utf8");
+  const defaults = [...toml.matchAll(/^SEO_GOD_DAILY_BUDGET_USD = "([^"]*)"/gm)].map((m) => m[1]);
+  assert.ok(defaults.length >= 1 && defaults.every((d) => d === "0"), `every platform default is $0, got ${defaults}`);
+});

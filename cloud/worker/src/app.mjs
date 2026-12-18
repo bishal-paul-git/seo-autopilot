@@ -37,6 +37,13 @@ export function settings(env) {
   };
 }
 
+/** A site's own daily budget (D50): empty = the platform default; anything unreadable = 0 (fail closed, #107). */
+export function siteBudget(v, platformDefault) {
+  if (v === null || v === undefined || v === "") return platformDefault;
+  const x = Number(v);
+  return Number.isFinite(x) && x >= 0 ? Math.min(x, 100) : 0;
+}
+
 /** Constant-time comparison of the internal token (fails closed when the secret is unset). */
 export function tokenOk(given, expected) {
   if (!expected || typeof given !== "string" || given.length !== expected.length) return false;
@@ -81,7 +88,8 @@ export function context(env, fetchImpl) {
   const siteOf = async (id) => (sites ??= await store.listSites()).find((x) => x.id === id) || null;
   // D50: a site's own daily budget when its agency owner set one, else the platform default.
   const budgets = new Map();
-  const budgetOf = async (id) => { if (!budgets.has(id)) budgets.set(id, await rpc(env, fetchImpl, "god_site_budget", { p_site: id }).then((v) => (v === null || v === undefined || v === "" ? s.dailyBudgetUsd : Number(v)), () => s.dailyBudgetUsd)); return budgets.get(id); };
+  // #107: a lookup that fails or returns nonsense means $0 (free work only), never the platform default.
+  const budgetOf = async (id) => { if (!budgets.has(id)) budgets.set(id, await rpc(env, fetchImpl, "god_site_budget", { p_site: id }).then((v) => siteBudget(v, s.dailyBudgetUsd), () => 0)); return budgets.get(id); };
   const handlers = makeHandlers({ store, siteOf, scan: remoteScan(env, fetchImpl, s.scanMaxPages) });
   // Agent jobs only with the user's own key (rule 6); otherwise the planner reports them as deferred, never queued.
   if (env.ANTHROPIC_API_KEY) handlers["agent:*"] = handlers.client_request = makeAgentHandler({ store, siteOf, apiKey: env.ANTHROPIC_API_KEY, model: env.SEO_GOD_MODEL || "claude-opus-5-5", effort: env.SEO_GOD_EFFORT || "medium", fetchImpl, promptOf: (name) => PROMPTS[name] || null, knowledge: KNOWLEDGE || null, publishableOf: (name) => (bundled.PUBLISHABLE || []).includes(name), baseUrl: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com",

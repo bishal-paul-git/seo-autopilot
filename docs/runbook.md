@@ -42,7 +42,7 @@ Checked on the pilot in November 2026 (D50). Every change to production still ne
 
 **Pause everything (no deploy):** Operations → **Pause the scheduler** (platform admins), or SQL `select public.set_god_paused(true, 'reason');`. Resume the same way. A single site: set its status to `paused`.
 
-**Budgets:** each site uses the platform default (`SEO_GOD_DAILY_BUDGET_USD` in `cloud/worker/wrangler.toml`, $2 today) unless an agency owner sets its own on Operations → **Daily budget** (0 to 100 US dollars; empty = default). Spend this month and last month is shown per site.
+**Budgets:** each site uses the platform default (`SEO_GOD_DAILY_BUDGET_USD` in `cloud/worker/wrangler.toml`, $0 since #107: free work only) unless an agency owner sets its own on Operations → **Daily budget** (0 to 100 US dollars; empty = default). Spend this month and last month is shown per site.
 
 **Roll back:**
 - *Worker:* GitHub → Actions → **deploy-seo-god** → Run workflow, choosing a branch or tag that holds the previous good version (tag each release so there is one), with "run" ticked. Every deploy keeps the secrets.
