@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Budgets fail closed (#107):**
+  - The old scheduler's platform default daily budget is now $0 instead of $2, so a site with no budget of its own does free work only.
+  - A budget lookup that fails or returns nonsense now means $0 instead of the platform default.
+  - Takes effect only after the Worker is redeployed from this repository (owner approval).
+
 Connect any website to the client portal with just its address.
 
 - **New:** "Add and scan" in the portal. The `scan` Edge Function (Supabase, `cloud/portal/supabase/functions/scan`) crawls the site daily with the product's own crawler and audit rules, with no repository and no GitHub Actions minutes. pg_cron wakes it every 10 minutes; "Scan now" wakes it at once.
