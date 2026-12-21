@@ -11,3 +11,5 @@ The SEO God scheduler and dispatcher (D30). It is stateless: Supabase holds ever
 - `wrangler.toml` deploys **paused** by default. Secrets are set with `npx wrangler secret put`, never in the file.
 
 Wrangler is a deploy tool only. The engine stays dependency-free.
+
+**Deploy only from this repository** (`npm run deploy`, or the deploy-seo-god workflow). A deploy or "Save" from the Cloudflare dashboard drops the cron trigger and the `SELF` service binding (#106, 2026-12-15) and the scheduler silently stops. `wrangler.toml` deploys paused; pass `--var SEO_GOD_PAUSED:false` (or set the dashboard variable) to run.

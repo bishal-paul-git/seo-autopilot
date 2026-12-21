@@ -2,6 +2,15 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-21 (issue #107 owner decisions applied: PRs merged, budget set, Worker redeployed; deployment action)
+- **Owner decisions (2026-12-21, in session):** merge #108 and #109; redeploy `seo-god` with free checks only and every budget $0; set the one `NULL` site budget to 0; leave `gsc_allowed` false on the three unconfirmed sites; capped paid pilot (Option B) approved in principle, starts only on a separate go; pilot fee deferred.
+- **Merges:** #108 squash-merged as 4542504 (docs); #109 squash-merged as ac3eb05 (default budget `"0"`, `siteBudget()` fails closed, 723 tests on the PR).
+- **Database (one `UPDATE`):** `sites.daily_budget_usd` for the Birmingham site (`d0bb54e8…`) from `NULL` to `0.00`; the other four sites were already `0.00`. `god_control.paused` left `false`. No other row changed.
+- **Deployment:** `seo-god` deployed from `main` at ac3eb05 with `wrangler deploy --env "" --var SEO_GOD_PAUSED:false` (the file default is `"true"`; the override keeps the scheduler running, as before the 2026-12-15 dashboard deploy). Version `273471fb`, 22:54 UTC. Cloudflare API afterwards: cron `0 * * * *` present, `SELF` service binding present, `SEO_GOD_DAILY_BUDGET_USD=0`, `SEO_GOD_PAUSED=false`, the four existing secrets kept (`ANTHROPIC_API_KEY`, `GOOGLE_KEY_JSON`, `INTERNAL_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`), `/health` 200. `SCAN_SECRET` and `PAGESPEED_API_KEY` were not on the Worker before and are still absent (unchanged).
+- **First run:** no `god_runs` row at the 23:00 UTC tick (0 cron invocations in Cloudflare analytics by 23:07; the trigger was created at 22:54:55). Checked again at the 00:00 UTC tick: see STATUS §1b.
+- **Not done:** no paid run, no website change, no `gsc_allowed` change. Vapi and Twilio clean-up belong to the voice repository.
+- **Rule recorded:** never deploy `seo-god` from the Cloudflare dashboard; it drops the cron and the `SELF` binding (#106). Deploy from this repository only.
+
 ## 2026-12-18 (issue #107 execution and budget reconciliation; documentation only)
 - **Documentation:** `docs/ops/EXECUTION-RECONCILE-2026-12-18.md`: why #106 fires (the 2026-12-15 dashboard deploy of `seo-god` dropped the cron trigger and the `SELF` binding), job history and AI spend since the D68 trial ended (US$1.47 recorded 2026-12-02 to 12-05, none since), budget counters, Google bindings, pending work, free-check and capped paid-pilot options with stop rules.
 - **Checks:** Cloudflare API GET only; Supabase `SELECT` and advisors only. No test run needed (no code change).
