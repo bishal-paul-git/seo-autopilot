@@ -2,6 +2,11 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-18 (issue #107 execution and budget reconciliation; documentation only)
+- **Documentation:** `docs/ops/EXECUTION-RECONCILE-2026-12-18.md`: why #106 fires (the 2026-12-15 dashboard deploy of `seo-god` dropped the cron trigger and the `SELF` binding), job history and AI spend since the D68 trial ended (US$1.47 recorded 2026-12-02 to 12-05, none since), budget counters, Google bindings, pending work, free-check and capped paid-pilot options with stop rules.
+- **Checks:** Cloudflare API GET only; Supabase `SELECT` and advisors only. No test run needed (no code change).
+- **Deployment:** none. Nothing changed in Cloudflare, Supabase or any website.
+
 ## 2026-11-24 (D66 deployed; D67 pilot reports; code change)
 - **Deployment:** #89 (D66) squash-merged as 739f7c3; migration `20261126000000_job_guards.sql` applied to production (both triggers present); Worker deployed by deploy-seo-god run 24 (success, 19:49 UTC). Run at 20:00 UTC: no errors; no job refused by the new guard; no direct inserts recorded.
 - **Code (D67):** migration `cloud/portal/supabase/migrations/20261127000000_pilot_reports.sql` (`site_work_report` gains `search`; `agency_usage`; `agency_quality`; `private.history_sum`); portal `cloud/portal/app/index.html` (search results in the monthly report, AI report quality card and usage CSV on Operations).
