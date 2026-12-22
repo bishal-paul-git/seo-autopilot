@@ -23,7 +23,7 @@ Kept short; read at the start of every session. Plan: [../product/SYSTEM-READINE
 | First live AI specialists (pilot) | strategy approved by the owner 19:40 UTC; run 83: 2 specialists ran on the real API ($0.17 total), 2 high-risk ones wait for approval | `jobs`/`job_costs` for site 7c3118dc; output read and checked for invented facts (none found) |
 | SMTP | **owner**: Auth → SMTP settings, and `SMTP_*` + `PORTAL_URL` function secrets | summaries are skipped (reported) until set |
 | Portal publish (P6), unpause (P7), GitHub execution for the pilot (P8) | not done; not authorized for the pilot | n/a |
-| `seo-god` redeploy after #107 | **deployed 2026-12-21 22:54 UTC** from `main` ac3eb05 by wrangler in the session (version 273471fb); cron hourly and `SELF` binding restored; default budget $0; `SEO_GOD_PAUSED=false` via `--var`; secrets kept | Cloudflare API: schedules `0 * * * *`, bindings, `/health` 200. `sites.daily_budget_usd`: all 5 sites `0.00`. First `god_runs` row: pending at 23:10 UTC (none at the 23:00 tick) |
+| `seo-god` redeploy after #107 | **deployed 2026-12-21 22:54 UTC** from `main` ac3eb05 by wrangler in the session (version 273471fb); cron hourly and `SELF` binding restored; default budget $0; `SEO_GOD_PAUSED=false` via `--var`; secrets kept | Cloudflare API: schedules `0 * * * *`, bindings, `/health` 200. `sites.daily_budget_usd`: all 5 sites `0.00`. First `god_runs` row 1027 at 2026-12-22 00:00 UTC (5 sites planned, 4 jobs); hourly since, no errors, `job_costs` 0 rows since deploy |
 Rollback: `cloud/portal/supabase/rollback/release-1.sql`; previous scan is v2 (redeploy from the pre-Release-1 source).
 
 ## 2. Architecture (short)
