@@ -2,6 +2,11 @@
 
 Dated session entries; history is preserved. Product release notes are in the root `CHANGELOG.md`.
 
+## 2026-12-22 (HQ project handoff; documentation only)
+- **Documentation:** `docs/implementation/HANDOFF.md` written to the HQ handoff specification (erudience.ai PR #131): identity, decisions, capability states with evidence, next tasks SEO-T1 to SEO-T6, owner decisions SEO-D1 to SEO-D5, operations, HQ sync status. STATUS snapshot and §7 point to it.
+- **Checks:** Supabase `SELECT` only: 21 `god_runs` in the last 24 h (last 2026-12-22 20:00 UTC), 0 with errors, 0 `job_costs` since the redeploy, `paused=false`, all 5 sites `live` at budget `0.00`. No test run (no code change).
+- **Deployment:** none. **HQ sync:** pending (no Console key; MCP behind Access).
+
 ## 2026-12-21 (issue #107 owner decisions applied: PRs merged, budget set, Worker redeployed; deployment action)
 - **Owner decisions (2026-12-21, in session):** merge #108 and #109; redeploy `seo-god` with free checks only and every budget $0; set the one `NULL` site budget to 0; leave `gsc_allowed` false on the three unconfirmed sites; capped paid pilot (Option B) approved in principle, starts only on a separate go; pilot fee deferred.
 - **Merges:** #108 squash-merged as 4542504 (docs); #109 squash-merged as ac3eb05 (default budget `"0"`, `siteBudget()` fails closed, 723 tests on the PR).
